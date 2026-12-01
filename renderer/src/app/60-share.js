@@ -1040,18 +1040,17 @@ function ipv6PanelHtml() {
     ['本机 IPv6', s.primary?.address || '未检测到', s.primary ? 'green' : 'amber'],
     ['公网出口', s.external || s.externalError || '检测中', s.external ? 'green' : 'amber'],
     ['游戏端口', port ? `${port}${s.listening ? ' · 已监听 IPv6' : ' · 暂未监听 IPv6'}` : '等待开放局域网', s.listening ? 'green' : 'amber'],
-    ['防火墙', s.firewall?.exists ? `已放行 TCP ${s.firewall.range || s.firewall.port || port || ''}` : '未放行', s.firewall?.exists ? 'green' : 'amber'],
+    ['防火墙', s.firewall?.exists ? `已放行 TCP ${s.firewall.range || s.firewall.port || port || ''}` : s.firewall?.permanent ? (port ? '规则已安装，端口不在放行范围' : '规则已安装，等待开放局域网端口') : '未放行', s.firewall?.exists ? 'green' : 'amber'],
   ] : [];
   return `<section class="panel ipv6-panel" id="ipv6-panel">
     <div class="settings-head">
       <span class="head-icon">${icon('shield', 16)}</span>
-      <div><h3>安全密钥联机</h3><p>密钥代替明文 IP；客机只有拿到密钥才能读取房间并加入</p></div>
+      <div><h3>安全密钥联机</h3></div>
       <span class="chip ${s?.ready ? 'green' : ''}" style="margin-left:auto">${ipv6StatusChip(s)}</span>
     </div>
     <div class="ipv6-body">
       ${data.loading && !s ? `<div class="tailscale-loading"><span class="spinner light"></span> 正在检测 IPv6 地址、公网出口和防火墙…</div>` : ''}
       ${s ? `<div class="ipv6-grid">${rows.map(([label, value, color]) => `<div class="ipv6-row"><span>${h(label)}</span><strong class="${color}">${h(value)}</strong></div>`).join('')}</div>` : ''}
-      ${s?.firewall?.permanent ? `<div class="notice info">${icon('check', 15)}<span>安装程序已提前放行 Minecraft 端口和资源共享端口，首次开放不再弹 UAC。</span></div>` : ''}
       ${s && !s.ready && s.primary ? `<div class="notice ${s.external ? 'info' : 'warn'}">${icon(s.external ? 'info' : 'alert', 15)}<span>${h(s.reason || (s.external ? '点击下方按钮放行 Windows 防火墙端口。' : '你的网络没有可用的公网 IPv6 出口；安全密钥联机只适用于双方都有公网 IPv6 的网络。'))}</span></div>` : ''}
       <div class="ipv6-actions">
         <button class="btn btn-primary btn-sm" data-action="ipv6-open" ${data.busy || !s?.primary || !port ? 'disabled' : ''}>${data.busy === 'open' ? '<span class="spinner"></span> 正在开放' : `${icon('shield', 13)} 检测并开放端口`}</button>
@@ -1079,7 +1078,6 @@ function ipv6PanelHtml() {
           <button class="icon-btn invite-clear-key" data-action="invite-clear-key" title="清空密钥" aria-label="清空密钥">${icon('x', 13)}</button>
           <button class="btn btn-primary btn-sm" data-action="invite-join">${icon('arrowRight', 13)} 使用密钥加入</button>
         </div>
-        <button class="btn btn-ghost btn-sm invite-reveal" data-action="invite-reveal">${icon('eye', 12)} 无法连接？点击这里直接获取 IP 地址</button>
         ${state.invite.revealed && state.invite.resolved ? `<div class="invite-address"><span>解析到主机：</span><code>${h(state.invite.resolved.host)}:${h(state.invite.resolved.port)}</code><button class="btn btn-secondary btn-sm" data-action="invite-direct">直接尝试连接</button></div>` : ''}
       </div>
       <p class="ipv6-hint">${icon('info', 13)} 密钥使用 AES-GCM 加密房间地址和主机信息，10 分钟后失效；主机勾选重新激活后，同一密钥可继续使用。不要公开分享密钥。</p>
