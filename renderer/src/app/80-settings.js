@@ -97,34 +97,7 @@ function renderSettingsRoute() {
     </section>
     <div class="settings-grid">
       <section class="panel settings-panel">
-        <div class="settings-head"><span class="head-icon">${icon('gamepad', 16)}</span><div><h3>游戏与性能</h3><p>游戏目录、资源目录与 Java 内存</p></div></div>
-        <div class="setting-row">
-          <div class="setting-info"><strong>游戏目录</strong><p>实例、存档、版本、运行库和日志。更改时会先迁移并校验，再删除旧目录。</p></div>
-          <div class="setting-control">
-            <span class="path-box" title="${h(config.gameDir)}">${h(config.gameDir)}</span>
-            <button class="btn btn-secondary btn-sm" data-action="settings-migrate-game">迁移</button>
-            <button class="icon-btn" title="打开目录" data-action="open-game-dir">${icon('folder', 15)}</button>
-          </div>
-        </div>
-        <div class="setting-row">
-          <div class="setting-info"><strong>资源目录</strong><p>模组、光影、材质包、整合包和皮肤。更改时会迁移到新目录并建立实例链接。</p></div>
-          <div class="setting-control">
-            <span class="path-box" title="${h(config.resourceDir || config.gameDir)}">${h(config.resourceDir || config.gameDir)}</span>
-            <button class="btn btn-secondary btn-sm" data-action="settings-migrate-resources">迁移</button>
-            <button class="icon-btn" title="打开资源目录" data-action="open-resource-dir">${icon('folder', 15)}</button>
-          </div>
-        </div>
-        <div class="setting-row">
-          <div class="setting-info"><strong>游戏内存</strong><p>为 Java 分配的最大堆内存。大型整合包建议 6–8 GB。</p></div>
-          <div class="setting-control">
-            <input class="range" id="memory-range" type="range" min="1024" max="${hardMax}" step="512" value="${sliderValue}" style="--range-pct:${rangePct}%">
-            <span class="memory-value" id="memory-value">${formatMemoryMb(sliderValue)}</span>
-          </div>
-        </div>
-        <div class="memory-hint ${memoryWarning ? 'warn' : ''}">
-          <span>系统内存 ${formatMemoryMb(totalMb)} · 50% 警戒线 ${formatMemoryMb(warnAt)} · 滑块上限 ${formatMemoryMb(hardMax)}</span>
-          ${memoryWarning ? `<strong>${memory > hardMax ? '当前分配已超过系统安全上限，已临时限制滑块；请立即下调。' : '当前分配超过系统内存 50%，可能导致系统卡顿或游戏掉帧。'}</strong>` : ''}
-        </div>
+        <div class="settings-head"><span class="head-icon">${icon('gamepad', 16)}</span><div><h3>游戏设置</h3><p>语言、关闭行为与日志诊断</p></div></div>
         <div class="setting-row">
           <div class="setting-info"><strong>游戏语言</strong><p>启动前写入实例的 options.txt，让游戏直接以中文显示。Minecraft 原生自带简体中文，不需要额外翻译文件。</p></div>
           <div class="setting-control">
@@ -150,9 +123,44 @@ function renderSettingsRoute() {
           <div class="setting-info"><strong>日志与诊断</strong><p>查看最近的游戏输出，排查启动失败或模组崩溃。</p></div>
           <div class="setting-control"><button class="btn btn-secondary btn-sm" data-action="open-logs-dir">${icon('terminal2', 13)} 打开日志目录</button></div>
         </div>
+      </section>
+
+      <section class="panel settings-panel">
+        <div class="settings-head"><span class="head-icon">${icon('cpu', 16)}</span><div><h3>性能设置</h3><p>内存分配与缓存</p></div></div>
         <div class="setting-row">
-          <div class="setting-info"><strong>缓存</strong><p id="cache-summary">正在计算缓存大小…</p><p id="cache-detail" class="faint" style="font-size:9px;margin-top:3px"></p></div>
+          <div class="setting-info"><strong>游戏内存</strong><p>为 Java 分配的最大堆内存。大型整合包建议 6–8 GB。</p></div>
+          <div class="setting-control">
+            <input class="range" id="memory-range" type="range" min="1024" max="${hardMax}" step="512" value="${sliderValue}" style="--range-pct:${rangePct}%">
+            <span class="memory-value" id="memory-value">${formatMemoryMb(sliderValue)}</span>
+          </div>
+        </div>
+        <div class="memory-hint ${memoryWarning ? 'warn' : ''}">
+          <span>系统内存 ${formatMemoryMb(totalMb)} · 50% 警戒线 ${formatMemoryMb(warnAt)} · 滑块上限 ${formatMemoryMb(hardMax)}</span>
+          ${memoryWarning ? `<strong>${memory > hardMax ? '当前分配已超过系统安全上限，已临时限制滑块；请立即下调。' : '当前分配超过系统内存 50%，可能导致系统卡顿或游戏掉帧。'}</strong>` : ''}
+        </div>
+        <div class="setting-row">
+          <div class="setting-info"><strong>缓存</strong><p id="cache-summary">正在计算缓存大小…</p><p id="cache-detail" class="faint" style="font-size:12px;margin-top:3px"></p></div>
           <div class="setting-control"><button class="btn btn-secondary btn-sm" data-action="clear-cache">${icon('trash', 13)} 清除当前缓存</button></div>
+        </div>
+      </section>
+
+      <section class="panel settings-panel wide">
+        <div class="settings-head"><span class="head-icon">${icon('folder', 16)}</span><div><h3>资源设置</h3><p>游戏目录、资源目录与本机游戏资源</p></div></div>
+        <div class="setting-row">
+          <div class="setting-info"><strong>游戏目录</strong><p>实例、存档、版本、运行库和日志。更改时会先迁移并校验，再删除旧目录。</p></div>
+          <div class="setting-control">
+            <span class="path-box" title="${h(config.gameDir)}">${h(config.gameDir)}</span>
+            <button class="btn btn-secondary btn-sm" data-action="settings-migrate-game">迁移</button>
+            <button class="icon-btn" title="打开目录" data-action="open-game-dir">${icon('folder', 15)}</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info"><strong>资源目录</strong><p>模组、光影、材质包、整合包和皮肤。更改时会迁移到新目录并建立实例链接。</p></div>
+          <div class="setting-control">
+            <span class="path-box" title="${h(config.resourceDir || config.gameDir)}">${h(config.resourceDir || config.gameDir)}</span>
+            <button class="btn btn-secondary btn-sm" data-action="settings-migrate-resources">迁移</button>
+            <button class="icon-btn" title="打开资源目录" data-action="open-resource-dir">${icon('folder', 15)}</button>
+          </div>
         </div>
         <div class="setting-row">
           <div class="setting-info"><strong>本机游戏资源</strong><p id="resource-scan-summary">${h(resourceScanSummaryText())}</p></div>
@@ -192,8 +200,8 @@ function renderSettingsRoute() {
         </div>
       </section>
 
-      <section class="panel settings-panel">
-        <div class="settings-head"><span class="head-icon">${icon('globe', 16)}</span><div><h3>下载源</h3><p>自动测速，优先使用更快的源</p></div></div>
+      <section class="panel settings-panel wide">
+        <div class="settings-head"><span class="head-icon">${icon('globe', 16)}</span><div><h3>下载与测速</h3><p>选择下载源，并按用途测试当前网络</p></div><button class="btn btn-primary btn-sm" data-action="speedtest-all" ${state.speedTesting ? 'disabled' : ''}>${state.speedTesting === 'all' ? '<span class="spinner"></span> 测速中' : `${icon('activity', 13)} 一键测速`}</button></div>
         <div class="setting-row">
           <div class="setting-info"><strong>文件下载源</strong><p>自动模式会在启动/下载前测速；第三方镜像只缓存 Mojang 文件，仍会做 SHA-512/SHA-256/SHA-1 校验。</p></div>
           <div class="setting-control">
@@ -219,10 +227,6 @@ function renderSettingsRoute() {
           <div class="setting-info"><strong>模组来源</strong><p>通过 Modrinth 官方 API 搜索，自动解析必要前置。</p></div>
           <div class="setting-control"><button class="btn btn-secondary btn-sm" data-action="external" data-url="https://modrinth.com">${icon('external', 13)} 访问 Modrinth</button></div>
         </div>
-      </section>
-
-      <section class="panel settings-panel wide">
-        <div class="settings-head"><span class="head-icon">${icon('activity', 16)}</span><div><h3>网络测速</h3><p>游戏源、模组、光影和 Java 可分别测速，也可以一次全部测试</p></div><button class="btn btn-primary btn-sm" data-action="speedtest-all" ${state.speedTesting ? 'disabled' : ''}>${state.speedTesting === 'all' ? '<span class="spinner"></span> 测速中' : `${icon('activity', 13)} 一键测速`}</button></div>
         ${speedTestsBody()}
       </section>
 
