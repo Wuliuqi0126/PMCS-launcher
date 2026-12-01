@@ -621,8 +621,23 @@ function maybeOpenAnnouncements() {
   setTimeout(tryOpen, 1100);
 }
 
-function openAnnouncements() {
-  markAnnouncementSeen(state.boot?.app?.version);
+function announcementKind(item) {
+  if (item && typeof item === 'object') {
+    const kind = String(item.kind || item.type || '').toLowerCase();
+    if (kind === 'content' || kind === 'feature') return kind;
+    return announcementKind(item.text || item.title || '');
+  }
+  const text = String(item || '');
+  if (/启动器|界面|样式|视觉|字号|排版|可读性|任务中心|更新检查|公告|构建|打包|安装器|Git|CI|测试|重构|拆分|安全|沙箱|sandbox|DevTools|依赖|配置|目录|窗口|托盘|快捷键|下载源|日志|性能|缓存/.test(text)) return 'feature';
+  if (/联机|局域网|公网|IPv6|隧道|Tailscale|playit|存档|模组|光影|材质|资源包|整合包|皮肤|实例|Fabric|Forge|Quilt|NeoForge|游戏|Minecraft|服务器|房间|密钥|兼容|世界|玩法|Java/.test(text)) return 'content';
+  return 'feature';
+}
+
+function announcementItems(entry, category) {
+  return (entry.items || []).filter((item) => announcementKind(item) === category);
+}
+
+function announcementBody() {
   const current = String(state.boot?.app?.version || '');
   const entries = (Array.isArray(CHANGELOG) ? CHANGELOG : []).slice().sort((a, b) => {
     const av = String(a.version || '').split('.').map(Number);
@@ -630,24 +645,56 @@ function openAnnouncements() {
     for (let i = 0; i < 3; i += 1) if ((av[i] || 0) !== (bv[i] || 0)) return (bv[i] || 0) - (av[i] || 0);
     return 0;
   });
+  const tab = state.announcements.tab === 'other' ? 'other' : 'updates';
+  const category = state.announcements.category === 'feature' ? 'feature' : 'content';
+  const contentTotal = entries.reduce((sum, entry) => sum + announcementItems(entry, 'content').length, 0);
+  const featureTotal = entries.reduce((sum, entry) => sum + announcementItems(entry, 'feature').length, 0);
+  const visible = entries.map((entry) => ({ entry, items: announcementItems(entry, category) })).filter((row) => row.items.length);
+  const tabs = `<div class="announcement-main-tabs" role="tablist">
+    <button class="announcement-main-tab ${tab === 'updates' ? 'active' : ''}" type="button" role="tab" aria-selected="${tab === 'updates'}" data-action="announcement-tab" data-tab="updates">${icon('bell', 14)} 更新公告</button>
+    <button class="announcement-main-tab ${tab === 'other' ? 'active' : ''}" type="button" role="tab" aria-selected="${tab === 'other'}" data-action="announcement-tab" data-tab="other">${icon('info', 14)} 其他</button>
+  </div>`;
+  if (tab === 'other') {
+    return `<div class="announcement-board">${tabs}
+      <div class="announcement-lead">${icon('info', 18)}<div><strong>使用提示与已知限制</strong><p>联机、目录迁移和安装包相关的补充说明。</p></div></div>
+      <div class="announcement-other-grid">
+        <section class="announcement-other-card"><h3>${icon('wifi', 14)} 联机提示</h3><ul><li>联机双方需要相同游戏版本、加载器和必需模组。</li><li>公网联机依赖主机 IPv6 或隧道，资源共享端口为 24460。</li><li>密钥 10 分钟有效，已加入的玩家不会因过期被移出。</li></ul></section>
+        <section class="announcement-other-card"><h3>${icon('folder', 14)} 目录迁移</h3><ul><li>迁移游戏或资源目录前请退出游戏。</li><li>启动器会先复制并校验，通过后才删除旧目录。</li><li>目标目录已有文件时会自动创建 PMCS 子文件夹。</li></ul></section>
+        <section class="announcement-other-card"><h3>${icon('alert', 14)} 已知限制</h3><ul><li>安装包暂未代码签名，Windows SmartScreen 可能提示。</li><li>当前更新检查只负责发现新版本并打开下载页，不自动安装。</li><li>仅提供 Windows x64 安装包。</li></ul></section>
+        <section class="announcement-other-card"><h3>${icon('external', 14)} 获取帮助</h3><ul><li>更新记录和下载页统一放在 GitHub Releases。</li><li>遇到启动或联机问题，请先查看游戏日志和联机指引。</li></ul><button class="btn btn-secondary btn-sm" type="button" data-action="external" data-url="https://github.com/Wuliuqi0126/PMCS-launcher-releases/releases">${icon('external', 13)} 打开 Releases</button></section>
+      </div>
+    </div>`;
+  }
+  return `<div class="announcement-board">${tabs}
+    <div class="announcement-lead">${icon('bell', 18)}<div><strong>版本更新记录</strong><p>按项目实际保留的版本节点整理，分为内容更新与功能更新。</p></div></div>
+    <div class="announcement-subtabs" role="tablist">
+      <button class="announcement-subtab ${category === 'content' ? 'active' : ''}" type="button" role="tab" aria-selected="${category === 'content'}" data-action="announcement-category" data-category="content">${icon('gamepad', 13)} 内容更新 <span>${contentTotal}</span></button>
+      <button class="announcement-subtab ${category === 'feature' ? 'active' : ''}" type="button" role="tab" aria-selected="${category === 'feature'}" data-action="announcement-category" data-category="feature">${icon('layers', 13)} 功能更新 <span>${featureTotal}</span></button>
+    </div>
+    <div class="announcement-list">${visible.length ? visible.map(({ entry, items }) => {
+      const isCurrent = String(entry.version) === current || entry.current;
+      return `<details class="announcement-version ${isCurrent ? 'current' : ''}" ${isCurrent ? 'open' : ''}>
+        <summary>
+          <span class="announcement-version-tag">v${h(entry.version)}</span>
+          <span class="announcement-summary"><strong>${h(entry.title)}</strong><small>${items.length} 项${category === 'content' ? '内容' : '功能'}更新</small></span>
+          ${isCurrent ? '<span class="announcement-current">当前版本</span>' : ''}
+        </summary>
+        <ul>${items.map((item) => `<li>${h(typeof item === 'object' ? item.text || item.title || '' : item)}</li>`).join('')}</ul>
+      </details>`;
+    }).join('') : '<div class="announcement-empty">这个分类暂时没有记录。</div>'}</div>
+  </div>`;
+}
+
+function openAnnouncements() {
+  markAnnouncementSeen(state.boot?.app?.version);
+  const current = String(state.boot?.app?.version || '');
+  state.announcements.tab = state.announcements.tab === 'other' ? 'other' : 'updates';
+  state.announcements.category = state.announcements.category === 'feature' ? 'feature' : 'content';
   openModal({
-    title: '更新公告',
-    subtitle: `PMCS launcher ${current || '当前版本'} · 从 1.0.0 到 ${current || '现在'}`,
+    title: '公告栏',
+    subtitle: `PMCS launcher ${current || '当前版本'} · 更新公告与其他说明`,
     wide: true,
-    body: `<div class="announcement-board">
-      <div class="announcement-lead">${icon('bell', 18)}<div><strong>版本更新记录</strong><p>按项目实际保留的版本节点整理。1.0.1–1.0.4 没有单独保留发布记录，因此不虚构内容。</p></div></div>
-      <div class="announcement-list">${entries.map((entry) => {
-        const isCurrent = String(entry.version) === current || entry.current;
-        return `<details class="announcement-version ${isCurrent ? 'current' : ''}" ${isCurrent ? 'open' : ''}>
-          <summary>
-            <span class="announcement-version-tag">v${h(entry.version)}</span>
-            <span class="announcement-summary"><strong>${h(entry.title)}</strong><small>${entry.items?.length || 0} 项更新</small></span>
-            ${isCurrent ? '<span class="announcement-current">当前版本</span>' : ''}
-          </summary>
-          <ul>${(entry.items || []).map((item) => `<li>${h(item)}</li>`).join('')}</ul>
-        </details>`;
-      }).join('')}</div>
-    </div>`,
+    body: announcementBody(),
     footer: `<button class="btn btn-primary" data-modal-close>知道了</button>`,
   });
 }

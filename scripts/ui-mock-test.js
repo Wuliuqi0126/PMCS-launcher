@@ -400,6 +400,14 @@ async function main() {
   await page.waitForSelector('.announcement-board');
   await new Promise((r) => setTimeout(r, 300));
   await page.screenshot({ path: path.join(OUT, 'announcements.png') });
+  await page.click('[data-action="announcement-category"][data-category="feature"]');
+  await page.waitForSelector('.announcement-subtab.active');
+  await new Promise((r) => setTimeout(r, 300));
+  await page.screenshot({ path: path.join(OUT, 'announcements-feature.png') });
+  await page.click('[data-action="announcement-tab"][data-tab="other"]');
+  await page.waitForSelector('.announcement-other-grid');
+  await new Promise((r) => setTimeout(r, 300));
+  await page.screenshot({ path: path.join(OUT, 'announcements-other.png') });
   await page.click('.modal [data-modal-close]');
 
   await page.evaluate(() => window.oasis.__emit('app:closeRequest'));
