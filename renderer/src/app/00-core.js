@@ -23,6 +23,7 @@ const state = {
   taskHistory: [],
   taskStackCollapsed: false,
   update: { checking: false, data: null, error: '' },
+  announcements: { tab: 'updates', category: 'content' },
   taskTimers: new Map(),
   launchBusy: new Set(),
   modCheckInstanceId: '',
