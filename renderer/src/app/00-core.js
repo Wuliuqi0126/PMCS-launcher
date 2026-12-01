@@ -148,6 +148,7 @@ const state = {
     worldsInstanceId: '',
     hostInstanceId: '',
     guestInstanceId: '',
+    guestActive: null,
     worldId: '',
     manualAddress: '',
     tailscaleAddress: '',
