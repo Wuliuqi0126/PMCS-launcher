@@ -6,9 +6,17 @@
  */
 export const CHANGELOG = [
   {
+    version: '2.17.0',
+    title: '下载源分流',
+    current: true,
+    items: [
+      '自动测速移除 FMM，meta/assets/libraries 分别排名。',
+      '标准依赖库优先国内 Maven，专用构件保留专用源。',
+    ],
+  },
+  {
     version: '2.16.0',
     title: '联机网络状态',
-    current: true,
     items: [
       '联机页顶部新增当前网络与主机/客机身份卡片。',
       '当前网络弹窗显示主机、客机和所有网络设备。',
