@@ -6,9 +6,17 @@
  */
 export const CHANGELOG = [
   {
+    version: '2.18.1',
+    title: '联机页面板细线修复',
+    current: true,
+    items: [
+      '关闭联机页面板的 backdrop-filter。',
+      '修复高分屏缩放下卡片边缘的细微白线。',
+    ],
+  },
+  {
     version: '2.18.0',
     title: '设置页网络测速',
-    current: true,
     items: [
       '游戏源、模组、光影、Java 分别测速。',
       '新增一键测速，查看首字节延迟和吞吐。',
