@@ -2408,3 +2408,20 @@ input[type="checkbox"] { box-sizing: border-box; }
 .speed-test-empty.error { color: var(--red); }
 .speed-test-card .btn { align-self: flex-start; margin-top: auto; }
 @media (max-width: 900px) { .speed-test-grid { grid-template-columns: 1fr; } }
+/* ==== LAN PANEL EDGE FIX 2.18.1 ==== */
+.lan-mode-section,
+.lan-mode-section .panel {
+  background-clip: padding-box;
+}
+.lan-mode-section {
+  border-color: rgba(127, 183, 255, .09);
+}
+.lan-mode-section .panel {
+  border-color: rgba(226, 255, 235, .055);
+  background: linear-gradient(180deg, rgba(17, 27, 21, .84), rgba(10, 16, 12, .8));
+  backdrop-filter: none;
+}
+.lan-mode-section .panel .lan-body,
+.lan-mode-section .panel .settings-head {
+  background-clip: padding-box;
+}
