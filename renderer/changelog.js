@@ -6,9 +6,16 @@
  */
 export const CHANGELOG = [
   {
+    version: '2.20.1',
+    title: '公告红点',
+    current: true,
+    items: [
+      '读取公告后红点立即消失。',
+    ],
+  },
+  {
     version: '2.20.0',
     title: '下载卡片与实际源',
-    current: true,
     items: [
       '下载卡片加宽并分栏显示速度、大小和剩余时间。',
       '设置页显示当前实际采用的下载源。',

@@ -704,6 +704,7 @@ function markAnnouncementSeen(version) {
   state.boot.config.announcementSeenVersion = value;
   try { localStorage.setItem(ANNOUNCEMENT_SEEN_KEY, value); } catch (_) { /* ignore */ }
   if (api) api.invoke('config:update', { announcementSeenVersion: value }).catch(() => {});
+  document.querySelectorAll('.home-announcement-dot').forEach((dot) => dot.remove());
 }
 
 function maybeOpenAnnouncements() {

@@ -72,7 +72,7 @@ function renderHomeRoute() {
       </button>
       <div class="home-meta-actions">
         <button class="home-recommend" type="button" data-action="open-recommendations">${icon('star', 14)} 推荐</button>
-        <button class="home-announcement" type="button" data-action="open-announcements">${icon('bell', 14)} 公告 <span class="home-announcement-dot"></span></button>
+        <button class="home-announcement" type="button" data-action="open-announcements">${icon('bell', 14)} 公告 ${readAnnouncementSeen() === String(state.boot?.app?.version || '') ? '' : '<span class="home-announcement-dot"></span>'}</button>
       </div>
     </div>
     <section class="home-hero">
