@@ -658,6 +658,12 @@ async function runAction(action, el, event) {
       case 'settings-test-source':
         await testDownloadSources();
         break;
+      case 'speedtest-run':
+        await runSpeedTest(el.dataset.category || '');
+        break;
+      case 'speedtest-all':
+        await runAllSpeedTests();
+        break;
       case 'settings-apply-source':
         await applyDownloadSource(el.dataset.source || 'official');
         break;

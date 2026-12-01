@@ -135,6 +135,8 @@ const state = {
   },
   javaDetect: null,
   sourceTest: null,
+  speedTests: { game: null, mods: null, shaders: null, java: null },
+  speedTesting: '',
   lan: {
     rooms: [],
     scanning: false,

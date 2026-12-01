@@ -105,7 +105,7 @@ function mockPayload() {
     source: index % 2 ? 'curseforge' : 'modrinth',
   }));
   return {
-    app: { version: '2.17.0', name: 'PMCS launcher', platform: 'win32', arch: 'x64', electron: '45.0.0' },
+    app: { version: '2.18.0', name: 'PMCS launcher', platform: 'win32', arch: 'x64', electron: '45.0.0' },
     config: {
       gameDir: 'C:\\Users\\zhang\\AppData\\Roaming\\.oasis',
       memoryMb: 6144,
@@ -115,7 +115,7 @@ function mockPayload() {
       closeOnLaunch: false,
       showGameLog: true,
       msClientId: '',
-      announcementSeenVersion: '2.17.0',
+      announcementSeenVersion: '2.18.0',
     },
     sourceActive: 'fmm',
     sourceLabel: 'FastMinecraftMirror',
@@ -343,6 +343,13 @@ async function main() {
             current: 'auto',
             testedAt: Date.now(),
           };
+          case 'speedtest:run': {
+            const category = args[0];
+            if (category === 'game') return { category, at: Date.now(), game: { rankings: { meta: [{ source: 'bmclapi', bytesPerSecond: 920000 }], assets: [{ source: 'official', bytesPerSecond: 380000 }], libraries: [{ source: 'bmclapi', bytesPerSecond: 410000 }] } } };
+            if (category === 'mods') return { category, at: Date.now(), results: [{ id: 'modrinth', label: 'Modrinth 直连', ok: true, firstByteMs: 180, bytesPerSecond: 420000 }, { id: 'mcim', label: 'MCIM 镜像', ok: true, firstByteMs: 95, bytesPerSecond: 610000 }] };
+            if (category === 'shaders') return { category, at: Date.now(), results: [{ id: 'modrinth', label: 'Modrinth 光影 API', ok: true, firstByteMs: 240, bytesPerSecond: 160000 }, { id: 'mcim', label: 'MCIM 光影镜像', ok: true, firstByteMs: 120, bytesPerSecond: 230000 }] };
+            return { category, at: Date.now(), results: [{ id: 'tuna', label: '清华 TUNA Adoptium', ok: true, firstByteMs: 90, bytesPerSecond: 980000 }, { id: 'adoptium', label: 'Adoptium 官方', ok: true, firstByteMs: 420, bytesPerSecond: 120000 }] };
+          }
           case 'app:openExternal': return true;
           case 'app:openPath': return true;
           case 'app:pickDirectory': return 'C:\\Games\\.oasis';
@@ -465,9 +472,9 @@ async function main() {
   }
 
   await page.evaluate(() => { location.hash = '#/settings'; });
-  await page.waitForSelector('[data-action="settings-test-source"]');
-  await page.click('[data-action="settings-test-source"]');
-  await page.waitForFunction(() => document.querySelector('.source-test-summary')?.textContent.includes('FastMinecraftMirror'), { timeout: 10000 });
+  await page.waitForSelector('[data-action="speedtest-all"]');
+  await page.click('[data-action="speedtest-all"]');
+  await page.waitForSelector('.speed-test-row', { timeout: 10000 });
   await new Promise((r) => setTimeout(r, 400));
   await page.screenshot({ path: path.join(OUT, 'settings-source-test.png') });
 

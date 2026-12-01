@@ -2393,3 +2393,18 @@ input[type="checkbox"] { box-sizing: border-box; }
 .network-connection p { margin: 3px 0 0; color: var(--muted); font-size: var(--fs-2xs); }
 .network-peer.self { border-color: rgba(110,231,149,.2); background: rgba(110,231,149,.04); }
 .network-peer strong .chip { margin-left: 4px; }
+/* ==== NETWORK SPEED TEST 2.18 ==== */
+.speed-test-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; padding: 12px 16px 16px; }
+.speed-test-card { display: flex; flex-direction: column; gap: 9px; padding: 12px 13px; border: 1px solid var(--line); border-radius: 11px; background: rgba(255,255,255,.016); }
+.speed-test-card-head strong { display: block; color: var(--text-soft); font-size: var(--fs-2xs); font-weight: 650; }
+.speed-test-card-head span { display: block; margin-top: 2px; color: var(--muted-2); font-size: var(--fs-2xs); }
+.speed-test-rows { display: flex; flex-direction: column; gap: 5px; }
+.speed-test-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 7px; border-radius: 6px; background: rgba(0,0,0,.16); font-size: var(--fs-2xs); }
+.speed-test-row span { color: var(--muted); }
+.speed-test-row strong { color: var(--text-soft); font-family: var(--font-mono); font-size: var(--fs-2xs); text-align: right; }
+.speed-test-row strong.ok { color: var(--accent); }
+.speed-test-row strong.bad { color: var(--red); }
+.speed-test-empty { min-height: 58px; display: flex; align-items: center; justify-content: center; color: var(--muted-2); font-size: var(--fs-2xs); }
+.speed-test-empty.error { color: var(--red); }
+.speed-test-card .btn { align-self: flex-start; margin-top: auto; }
+@media (max-width: 900px) { .speed-test-grid { grid-template-columns: 1fr; } }
