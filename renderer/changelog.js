@@ -6,9 +6,19 @@
  */
 export const CHANGELOG = [
   {
+    version: '2.11.3',
+    title: '质量门禁与单元测试',
+    current: true,
+    items: [
+      '新增 ESLint 配置和 npm run lint。',
+      '新增 13 个 node:test 单元测试。',
+      '新增 GitHub Actions CI 和 npm run check。',
+      '修复依赖锁和三个重复翻译键。',
+    ],
+  },
+  {
     version: '2.11.2',
     title: '安全加固与可读性',
-    current: true,
     items: [
       '生产构建关闭 DevTools，并开启渲染进程沙箱。',
       '剪贴板改为主进程 IPC，构建产物不再进入 Git。',

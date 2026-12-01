@@ -105,7 +105,7 @@ function mockPayload() {
     source: index % 2 ? 'curseforge' : 'modrinth',
   }));
   return {
-    app: { version: '2.11.2', name: 'PMCS launcher', platform: 'win32', arch: 'x64', electron: '45.0.0' },
+    app: { version: '2.11.3', name: 'PMCS launcher', platform: 'win32', arch: 'x64', electron: '45.0.0' },
     config: {
       gameDir: 'C:\\Users\\zhang\\AppData\\Roaming\\.oasis',
       memoryMb: 6144,
@@ -115,7 +115,7 @@ function mockPayload() {
       closeOnLaunch: false,
       showGameLog: true,
       msClientId: '',
-      announcementSeenVersion: '2.11.2',
+      announcementSeenVersion: '2.11.3',
     },
     sourceActive: 'fmm',
     sourceLabel: 'FastMinecraftMirror',
