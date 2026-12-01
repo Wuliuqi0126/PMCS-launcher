@@ -768,6 +768,7 @@ h1.page-title { margin: 0; font-family: var(--font-display); font-weight: 600; f
 .ipv6-row strong { font-size: var(--fs-2xs); font-weight: 650; color: var(--text-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ipv6-row strong.green { color: var(--accent); }
 .ipv6-row strong.amber { color: var(--amber); }
+.ipv6-row strong.red { color: var(--red); }
 .ipv6-address { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid rgba(110,231,149,.18); border-radius: 9px; background: rgba(110,231,149,.045); }
 .ipv6-address small { display: block; color: var(--muted); font-size: var(--fs-2xs); margin-bottom: 4px; }
 .ipv6-address code { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--accent); word-break: break-all; }

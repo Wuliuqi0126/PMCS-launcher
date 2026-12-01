@@ -1040,7 +1040,7 @@ function ipv6PanelHtml() {
     ['本机 IPv6', s.primary?.address || '未检测到', s.primary ? 'green' : 'amber'],
     ['公网出口', s.external || s.externalError || '检测中', s.external ? 'green' : 'amber'],
     ['游戏端口', port ? `${port}${s.listening ? ' · 已监听 IPv6' : ' · 暂未监听 IPv6'}` : '等待开放局域网', s.listening ? 'green' : 'amber'],
-    ['防火墙', s.firewall?.exists ? `已放行 TCP ${s.firewall.range || s.firewall.port || port || ''}` : s.firewall?.permanent ? (port ? '规则已安装，端口不在放行范围' : '规则已安装，等待开放局域网端口') : '未放行', s.firewall?.exists ? 'green' : 'amber'],
+    ['防火墙', s.firewall?.exists ? '防火墙已放行' : (s.firewall?.permanent || s.firewall?.name) ? '等待开放' : '未放行', s.firewall?.exists ? 'green' : (s.firewall?.permanent || s.firewall?.name) ? 'amber' : 'red'],
   ] : [];
   return `<section class="panel ipv6-panel" id="ipv6-panel">
     <div class="settings-head">

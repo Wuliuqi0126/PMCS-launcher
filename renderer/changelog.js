@@ -6,9 +6,17 @@
  */
 export const CHANGELOG = [
   {
+    version: '2.15.4',
+    title: '防火墙三态显示',
+    current: true,
+    items: [
+      '防火墙状态分为未放行、等待开放、已放行。',
+      '规则已安装但未开放端口时显示等待开放。',
+    ],
+  },
+  {
     version: '2.15.3',
     title: '联机页面提示整理',
-    current: true,
     items: [
       '关闭正版验证与独立服务端合并到提示容器。',
       '等待创建房间状态和防火墙状态文案优化。',
