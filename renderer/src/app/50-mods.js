@@ -63,7 +63,7 @@ function renderModsRoute() {
     <div class="mods-source-bar">
       <div class="mods-source-copy">
         <span class="mods-source-mark">${icon(isShader ? 'sun' : isModpack ? 'layers' : isResourcepack ? 'folder' : 'box', 15)}</span>
-        <div><strong>${isShader ? '聚合光影库' : isModpack ? '聚合整合包库' : isResourcepack ? '聚合材质包库' : '聚合模组库'}</strong><small>同时搜索 Modrinth + CurseForge，每个结果标明来源</small></div>
+        <div><strong>${isShader ? '聚合光影库' : isModpack ? '聚合整合包库' : isResourcepack ? '聚合材质包库' : '聚合模组库'}</strong></div>
       </div>
       <div class="mods-source-actions">
         <label class="mods-mirror-toggle" title="CurseForge 始终通过 MCIM；Modrinth 可切换直连"><input type="checkbox" id="mods-mirror" ${state.mods.mirror === 'mcim' ? 'checked' : ''}> MCIM 国内镜像</label>
@@ -1094,7 +1094,7 @@ function sharePanelHtml() {
           <button class="btn btn-danger btn-sm" data-action="share-stop">${icon('stop', 12)} 停止共享</button>` : `<div class="field"><label for="share-host-instance">共享哪个实例</label><select class="select" id="share-host-instance">${instanceOptions(hostInstance?.id)}</select></div>
           ${shareKindsHtml()}
           <button class="btn btn-primary" data-action="share-start" ${data.busy || !hostInstance ? 'disabled' : ''}>${data.busy === 'start' ? '<span class="spinner"></span> 正在准备' : `${icon('wifi', 14)} 开始共享资源`}</button>
-          <p class="share-hint">启动器会创建一个局域网 HTTP 服务；只有同一网络中的启动器能发现。共享期间请保持启动器运行。</p>`}
+          `}
         </div>
       </section>
       <section class="panel share-panel">

@@ -6,9 +6,17 @@
  */
 export const CHANGELOG = [
   {
+    version: '2.19.1',
+    title: '设置文案精简',
+    current: true,
+    items: [
+      '删除设置页多余说明文字。',
+      '版权说明在关于页面独立展示。',
+    ],
+  },
+  {
     version: '2.19.0',
     title: '设置页重组',
-    current: true,
     items: [
       '下载源与网络测速合并到同一容器。',
       '设置拆分为游戏设置、性能设置和资源设置。',
