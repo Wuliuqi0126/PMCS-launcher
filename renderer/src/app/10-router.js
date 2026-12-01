@@ -329,16 +329,32 @@ function paintNetworkInfo() {
 function networkInfoModalBody() {
   const data = state.network || { name: '未连接网络', count: 1, peers: [], self: null };
   const peers = [data.self, ...(data.peers || [])].filter(Boolean);
+  const roles = lanNetworkRoles();
+  const roleBadges = roles.labels.map((label) => `<span class="network-role ${label === '主机' ? 'host' : 'guest'}">${label}</span>`).join('');
+  const roleSummary = roles.active
+    ? `<div class="network-role-summary"><span>当前联机身份</span><strong>${roleBadges}</strong><span>${data.count || 1} 人在线</span></div>`
+    : `<div class="network-role-summary idle"><span>当前未进入联机房间</span><span>${data.count || 1} 人</span></div>`;
+  const host = roles.host;
+  const guest = roles.guest;
+  const connectionCards = host || guest ? `<div class="network-connections">
+    ${host ? `<div class="network-connection host"><span class="network-connection-icon">${icon('radio', 16)}</span><div><strong>主机 · ${h(host.owner || data.self?.account || '本机')}</strong><p>${h(host.instanceName || '')} · ${h(host.worldName || '未指定存档')}${host.port ? ` · 端口 ${h(host.port)}` : ''}</p></div></div>` : ''}
+    ${guest ? `<div class="network-connection guest"><span class="network-connection-icon">${icon('users', 16)}</span><div><strong>客机 · 本机</strong><p>${h(guest.address || '')}:${h(guest.port || '')}</p></div></div>` : ''}
+  </div>` : '';
   return `<div class="network-modal">
     <div class="network-modal-hero">
       <span class="network-modal-icon">${icon('wifi', 20)}</span>
       <div><strong>${h(data.name || '未连接网络')}</strong><p>同一网络中发现 ${data.count || 1} 个启动器；包含当前设备。</p></div>
     </div>
+    ${roleSummary}
+    ${connectionCards}
     <div class="network-peer-list">
-      ${peers.map((peer) => `<div class="network-peer">
-        <span class="network-peer-avatar">${icon('user', 14)}</span>
-        <div><strong>${h(peer.account || '未登录账户')}${peer.self ? '<span class="chip green">本机</span>' : ''}</strong><p>${h(peer.host || '未知设备')}${peer.ip ? ` · ${h(peer.ip)}` : ''}${peer.self ? '' : ` · ${timeAgo(peer.seenAt)}`}</p></div>
-      </div>`).join('')}
+      ${peers.map((peer) => {
+        const selfRoles = peer.self ? roles.labels.map((label) => `<span class="chip ${label === '主机' ? 'green' : 'blue'}">${label}</span>`).join('') : '';
+        return `<div class="network-peer ${peer.self ? 'self' : ''}">
+          <span class="network-peer-avatar">${icon('user', 14)}</span>
+          <div><strong>${h(peer.account || '未登录账户')}${peer.self ? '<span class="chip green">本机</span>' : ''}${selfRoles}</strong><p>${h(peer.host || '未知设备')}${peer.ip ? ` · ${h(peer.ip)}` : ''}${peer.self ? '' : ` · ${timeAgo(peer.seenAt)}`}</p></div>
+        </div>`;
+      }).join('')}
     </div>
     <p class="network-modal-hint">局域网发现使用 UDP 24457，仅在同一 Wi-Fi/热点或同一网段内生效；不会上传账户信息到外网。</p>
     <div class="network-modal-actions"><button class="btn btn-secondary btn-sm" data-action="network-refresh">${icon('refresh', 12)} 刷新</button></div>

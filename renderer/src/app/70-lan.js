@@ -1,3 +1,28 @@
+function lanNetworkRoles() {
+  const host = state.lan.host?.active ? state.lan.host : null;
+  const guest = state.lan.guestActive || null;
+  return {
+    host,
+    guest,
+    labels: [host ? '主机' : '', guest ? '客机' : ''].filter(Boolean),
+    active: Boolean(host || guest),
+  };
+}
+
+function lanNetworkCardHtml() {
+  const roles = lanNetworkRoles();
+  const name = state.network?.name || '正在检测网络…';
+  const count = state.network?.count || 1;
+  const badges = roles.labels.map((label) => `<span class="lan-network-role ${label === '主机' ? 'host' : 'guest'}">当前为${label}</span>`).join('');
+  return `<button class="lan-network-card ${roles.active ? 'active' : ''}" type="button" data-action="open-network-info" title="查看当前网络和联机状态">
+    <span class="lan-network-icon">${icon('wifi', 15)}</span>
+    <span class="lan-network-copy"><small>当前网络</small><strong>${h(name)}</strong></span>
+    ${badges || '<span class="lan-network-role idle">未联机</span>'}
+    <span class="lan-network-count">${count} 人</span>
+    ${icon('chevronRight', 14)}
+  </button>`;
+}
+
 function renderLanRoute() {
   const instances = lanInstances();
   if (!state.lan.hostInstanceId || !instances.some((item) => item.id === state.lan.hostInstanceId)) {
@@ -26,6 +51,7 @@ function renderLanRoute() {
         <button class="btn btn-secondary" data-action="lan-refresh">${icon('refresh', 15)} 刷新</button>
       </div>
     </div>
+    ${lanNetworkCardHtml()}
     <section class="lan-mode-section lan-mode-lan">
     <div class="lan-mode-head"><span class="head-icon">${icon('wifi', 16)}</span><div><h2>局域网联机</h2><p>同一 Wi-Fi、路由器或热点下的设备，无需公网 IP</p></div></div>
     ${!instances.length ? `<div class="lan-grid">
@@ -404,6 +430,7 @@ async function performLanJoin(check) {
       roomKey: check.roomKey,
       force: true,
     });
+    state.lan.guestActive = { address: check.address, port: Number(check.port), instanceId: check.local.id, at: Date.now() };
     closeModal();
     toast('正在加入房间', `${check.address}:${check.port}`, 'success', 5000);
   } catch (err) {

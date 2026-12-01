@@ -6,9 +6,17 @@
  */
 export const CHANGELOG = [
   {
+    version: '2.16.0',
+    title: '联机网络状态',
+    current: true,
+    items: [
+      '联机页顶部新增当前网络与主机/客机身份卡片。',
+      '当前网络弹窗显示主机、客机和所有网络设备。',
+    ],
+  },
+  {
     version: '2.15.5',
     title: '启动与下载性能',
-    current: true,
     items: [
       'splash 最短等待 1200ms 缩短为 550ms。',
       '下载并发分档，模组扫描按时间片让出，日志 Buffer 复用。',

@@ -2364,3 +2364,32 @@ input[type="checkbox"] { box-sizing: border-box; }
 @keyframes announcementPanelIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 .lan-tip-label { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
 .lan-tip-actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex: 1; flex-wrap: wrap; }
+
+/* ==== LAN NETWORK STATUS 2.16 ==== */
+.lan-network-card { width: 100%; display: flex; align-items: center; gap: 10px; margin-bottom: 12px; padding: 10px 13px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255,255,255,.018); color: var(--text-soft); text-align: left; }
+.lan-network-card:hover { border-color: rgba(110,231,149,.24); background: rgba(110,231,149,.04); }
+.lan-network-card.active { border-color: rgba(110,231,149,.28); background: linear-gradient(90deg, rgba(110,231,149,.075), rgba(255,255,255,.015)); }
+.lan-network-icon { width: 31px; height: 31px; display: grid; place-items: center; border-radius: 8px; background: rgba(110,231,149,.1); color: var(--accent); flex: 0 0 31px; }
+.lan-network-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.lan-network-copy small { color: var(--muted-2); font-size: var(--fs-2xs); }
+.lan-network-copy strong { color: var(--text-soft); font-size: var(--fs-2xs); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lan-network-role { padding: 3px 7px; border-radius: 5px; font-size: var(--fs-2xs); font-weight: 650; white-space: nowrap; }
+.lan-network-role.host, .network-role.host { color: var(--accent); background: rgba(110,231,149,.11); }
+.lan-network-role.guest, .network-role.guest { color: var(--blue); background: rgba(127,183,255,.11); }
+.lan-network-role.idle { color: var(--muted); background: rgba(255,255,255,.05); }
+.lan-network-count { color: var(--muted); font-family: var(--font-mono); font-size: var(--fs-2xs); white-space: nowrap; }
+.network-role-summary { display: flex; align-items: center; gap: 8px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 9px; background: rgba(255,255,255,.018); color: var(--muted); font-size: var(--fs-2xs); }
+.network-role-summary strong { display: flex; gap: 5px; }
+.network-role-summary > span:last-child { margin-left: auto; }
+.network-role-summary.idle { color: var(--muted-2); }
+.network-role { padding: 3px 7px; border-radius: 5px; font-size: var(--fs-2xs); font-weight: 650; }
+.network-connections { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.network-connection { display: flex; gap: 8px; align-items: flex-start; padding: 10px 11px; border: 1px solid var(--line); border-radius: 9px; background: rgba(255,255,255,.014); }
+.network-connection.host { border-color: rgba(110,231,149,.2); }
+.network-connection.guest { border-color: rgba(127,183,255,.2); }
+.network-connection-icon { color: var(--accent); }
+.network-connection.guest .network-connection-icon { color: var(--blue); }
+.network-connection strong { display: block; font-size: var(--fs-2xs); color: var(--text-soft); }
+.network-connection p { margin: 3px 0 0; color: var(--muted); font-size: var(--fs-2xs); }
+.network-peer.self { border-color: rgba(110,231,149,.2); background: rgba(110,231,149,.04); }
+.network-peer strong .chip { margin-left: 4px; }
