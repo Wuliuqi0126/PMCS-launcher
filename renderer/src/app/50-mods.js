@@ -797,7 +797,7 @@ function lanHostStatusHtml() {
   if (!host) {
     return `<div class="lan-status idle">
       <span class="lan-status-icon">${icon('radio', 18)}</span>
-      <div><strong>尚未创建房间</strong><p>选择实例和存档后启动游戏，再在游戏内按 Esc → 对局域网开放。</p></div>
+      <div><strong>等待创建房间...</strong><p>选择实例和存档后启动游戏，再在游戏内按 Esc → 对局域网开放。</p></div>
     </div>`;
   }
   if (host.status === 'starting') {

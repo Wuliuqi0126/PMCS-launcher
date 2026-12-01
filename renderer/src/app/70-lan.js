@@ -67,7 +67,6 @@ function renderLanRoute() {
               : `<button class="btn btn-primary" data-action="lan-start" ${hostBusy ? 'disabled' : ''}>${hostBusy ? '<span class="spinner"></span> 正在启动' : `${icon('play', 15)} 进入存档并准备联机`}</button>`}
             <button class="btn btn-secondary" data-action="lan-refresh-worlds" ${hostActive ? 'disabled' : ''}>${icon('refresh', 13)} 刷新存档</button>
             <button class="btn btn-ghost" data-action="lan-open-saves">${icon('folder', 13)} 打开存档目录</button>
-            <button class="btn btn-secondary" data-action="lan-patch-server">${icon('file', 13)} 一键改独立服务端</button>
           </div>
           <ol class="lan-steps">
             <li><span>1</span>点击上方按钮，启动器会直接进入所选存档（旧版本可能需要手动选择世界）。</li>
@@ -75,7 +74,13 @@ function renderLanRoute() {
             <li><span>3</span>选择游戏模式，点击 <b>创建局域网世界</b>。</li>
             <li><span>4</span>启动器会自动读取端口并广播房间，等待客机加入。</li>
           </ol>
-          <button class="lan-offline-fix" data-action="offline-lan-fix">${icon('shield', 14)} 客机提示“无效会话”？关闭主机正版验证</button>
+          <div class="lan-offline-fix lan-tip-box">
+            <div class="lan-tip-label">${icon('info', 14)} 提示</div>
+            <div class="lan-tip-actions">
+              <button class="btn btn-ghost btn-sm" type="button" data-action="offline-lan-fix">${icon('shield', 13)} 客机提示“无效会话”？关闭主机正版验证</button>
+              <button class="btn btn-ghost btn-sm" type="button" data-action="lan-patch-server">${icon('file', 13)} 一键改独立服务端</button>
+            </div>
+          </div>
           <button class="lan-guide-link" data-action="lan-guide">${icon('info', 13)} 第一次联机？查看完整步骤和防火墙排查</button>
           <div id="lan-host-status">${lanHostStatusHtml()}</div>
           <div class="notice info">${icon('info', 16)}<span>主机和客机必须使用相同的 Minecraft 版本与加载器（模组也需一致）。如果客机无法连接，请在 Windows 防火墙中允许 Java / Minecraft 的专用网络访问。</span></div>
