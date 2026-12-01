@@ -81,7 +81,7 @@ function Sidebar() {
         <span className="brand-copy"><strong>PMCS launcher</strong><small>PMCS LAUNCHER</small></span>
       </a>
       <div className="sidebar-label">游戏</div>
-      <nav className="nav">
+      <nav className="nav" aria-label="主导航">
         {nav.map(([route, icon, label, badge]) => (
           <a className="nav-item" data-route={route} href={`#/${route}`} key={route}>
             <span className="nav-icon" data-icon={icon} />
@@ -91,7 +91,7 @@ function Sidebar() {
         ))}
       </nav>
       <div className="sidebar-label">启动器</div>
-      <nav className="nav">
+      <nav className="nav" aria-label="启动器导航">
         <a className="nav-item" data-route="settings" href="#/settings">
           <span className="nav-icon" data-icon="settings" />
           <span>设置</span>
@@ -143,7 +143,7 @@ function App() {
           </main>
         </div>
       </div>
-      <div id="modal-root" />
+      <div id="modal-root" role="dialog" aria-modal="true" aria-label="应用弹窗" />
       <div id="toast-root" className="toast-stack" aria-live="polite" />
       <div id="task-root" className="task-stack" aria-live="polite" />
       <div id="scan-toast-root" className="scan-toast-stack" aria-live="polite" />
