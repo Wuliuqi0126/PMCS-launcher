@@ -1,0 +1,861 @@
+function renderSettingsRoute() {
+  const config = state.boot.config;
+  const account = getAccount();
+  const memory = Number(config.memoryMb) || 4096;
+  const totalMb = Number(state.systemMemory.totalMb) || 16384;
+  const hardMax = Math.max(2048, Math.min(16384, Math.floor((totalMb * 0.75) / 512) * 512));
+  const warnAt = Math.max(1024, Math.min(hardMax, Math.floor((totalMb * 0.5) / 512) * 512));
+  const sliderValue = Math.min(memory, hardMax);
+  const memoryWarning = memory > warnAt;
+  const rangePct = ((sliderValue - 1024) / (hardMax - 1024)) * 100;
+  const javaPath = config.javaPath || state.javaDetect?.java?.path || '';
+  const detected = state.javaDetect;
+  $('#view').innerHTML = `<div class="page-enter">
+    <div class="page-head">
+      <div class="page-head-copy">
+        <div class="eyebrow">Settings</div>
+        <h1 class="page-title">设置</h1>
+        <p class="page-subtitle">配置会立即保存。迁移游戏或资源目录时会先复制并校验，再删除旧目录。</p>
+      </div>
+      <div class="page-actions">
+        <span class="top-note"><span class="dot"></span> 自动保存</span>
+      </div>
+    </div>
+    <section class="settings-version-notice">
+      <span class="settings-version-icon">${icon('sparkles', 20)}</span>
+      <div class="settings-version-copy">
+        <div class="eyebrow">CURRENT BUILD</div>
+        <strong>PMCS launcher <span>v${h(state.boot.app.version)}</span></strong>
+        <p>当前版本 · Electron ${h(state.boot.app.electron)} · ${h(state.boot.app.platform)}/${h(state.boot.app.arch)}</p>
+      </div>
+      <button class="btn btn-secondary btn-sm" data-action="open-announcements">${icon('bell', 13)} 查看版本公告</button>
+    </section>
+    <div class="settings-grid">
+      <section class="panel settings-panel">
+        <div class="settings-head"><span class="head-icon">${icon('gamepad', 16)}</span><div><h3>游戏与性能</h3><p>游戏目录、资源目录与 Java 内存</p></div></div>
+        <div class="setting-row">
+          <div class="setting-info"><strong>游戏目录</strong><p>实例、存档、版本、运行库和日志。更改时会先迁移并校验，再删除旧目录。</p></div>
+          <div class="setting-control">
+            <span class="path-box" title="${h(config.gameDir)}">${h(config.gameDir)}</span>
+            <button class="btn btn-secondary btn-sm" data-action="settings-migrate-game">迁移</button>
+            <button class="icon-btn" title="打开目录" data-action="open-game-dir">${icon('folder', 15)}</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info"><strong>资源目录</strong><p>模组、光影、材质包、整合包和皮肤。更改时会迁移到新目录并建立实例链接。</p></div>
+          <div class="setting-control">
+            <span class="path-box" title="${h(config.resourceDir || config.gameDir)}">${h(config.resourceDir || config.gameDir)}</span>
+            <button class="btn btn-secondary btn-sm" data-action="settings-migrate-resources">迁移</button>
+            <button class="icon-btn" title="打开资源目录" data-action="open-resource-dir">${icon('folder', 15)}</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info"><strong>游戏内存</strong><p>为 Java 分配的最大堆内存。大型整合包建议 6–8 GB。</p></div>
+          <div class="setting-control">
+            <input class="range" id="memory-range" type="range" min="1024" max="${hardMax}" step="512" value="${sliderValue}" style="--range-pct:${rangePct}%">
+            <span class="memory-value" id="memory-value">${formatMemoryMb(sliderValue)}</span>
+          </div>
+        </div>
+        <div class="memory-hint ${memoryWarning ? 'warn' : ''}">
+          <span>系统内存 ${formatMemoryMb(totalMb)} · 50% 警戒线 ${formatMemoryMb(warnAt)} · 滑块上限 ${formatMemoryMb(hardMax)}</span>
+          ${memoryWarning ? `<strong>${memory > hardMax ? '当前分配已超过系统安全上限，已临时限制滑块；请立即下调。' : '当前分配超过系统内存 50%，可能导致系统卡顿或游戏掉帧。'}</strong>` : ''}
+        </div>
+        <div class="setting-row">
+          <div class="setting-info"><strong>游戏语言</strong><p>启动前写入实例的 options.txt，让游戏直接以中文显示。Minecraft 原生自带简体中文，不需要额外翻译文件。</p></div>
+          <div class="setting-control">
+            <div class="select-wrap"><select id="game-language">
+              <option value="zh_cn" ${(config.gameLanguage || 'zh_cn') === 'zh_cn' ? 'selected' : ''}>简体中文（推荐）</option>
+              <option value="en_us" ${config.gameLanguage === 'en_us' ? 'selected' : ''}>English (US)</option>
+              <option value="auto" ${config.gameLanguage === 'auto' ? 'selected' : ''}>跟随游戏内设置</option>
+            </select><span class="select-arrow">${icon('chevronDown', 13)}</span></div>
+            <button class="btn btn-secondary btn-sm" data-action="settings-open-resourcepacks" title="安装模组汉化资源包">${icon('folder', 13)} 资源包目录</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info"><strong>关闭窗口时</strong><p>控制点击关闭按钮或 Alt+F4 的行为；关闭弹窗中勾选“记住该选项”后会保存在这里。</p></div>
+          <div class="setting-control">
+            <div class="select-wrap"><select id="close-action">
+              <option value="ask" ${(config.closeAction || 'ask') === 'ask' ? 'selected' : ''}>每次询问</option>
+              <option value="tray" ${config.closeAction === 'tray' ? 'selected' : ''}>最小化到托盘</option>
+              <option value="quit" ${config.closeAction === 'quit' ? 'selected' : ''}>退出 PMCS launcher</option>
+            </select><span class="select-arrow">${icon('chevronDown', 13)}</span></div>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info"><strong>日志与诊断</strong><p>查看最近的游戏输出，排查启动失败或模组崩溃。</p></div>
+          <div class="setting-control"><button class="btn btn-secondary btn-sm" data-action="open-logs-dir">${icon('terminal2', 13)} 打开日志目录</button></div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info"><strong>缓存</strong><p id="cache-summary">正在计算缓存大小…</p><p id="cache-detail" class="faint" style="font-size:9px;margin-top:3px"></p></div>
+          <div class="setting-control"><button class="btn btn-secondary btn-sm" data-action="clear-cache">${icon('trash', 13)} 清除当前缓存</button></div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info"><strong>本机游戏资源</strong><p id="resource-scan-summary">${h(resourceScanSummaryText())}</p></div>
+          <div class="setting-control">
+            <button class="btn btn-secondary btn-sm" data-action="scan-resources" ${state.resourceScan.running ? 'disabled' : ''}>${state.resourceScan.running ? '<span class="spinner light"></span> 检索中' : icon('search', 13) + ' 检索游戏包体资源'}</button>
+            ${state.boot.resources?.lastScan ? `<button class="btn btn-ghost btn-sm" data-action="view-resource-scan">${icon('layers', 13)} 查看结果</button>` : ''}
+          </div>
+        </div>
+      </section>
+
+      <section class="panel settings-panel">
+        <div class="settings-head"><span class="head-icon">${icon('cpu', 16)}</span><div><h3>Java 运行时</h3><p>不同 Minecraft 版本需要不同 Java</p></div></div>
+        <div class="setting-row">
+          <div class="setting-info"><strong>当前 Java</strong><p>留空时启动器会自动检测系统 Java；缺失时自动下载 Temurin JRE。</p></div>
+          <div class="setting-control">
+            <span class="java-status ${javaPath ? 'ok' : ''}"><span class="dot"></span>${javaPath ? (detected?.java ? `Java ${detected.java.major}` : '已指定路径') : '自动检测'}</span>
+            <button class="btn btn-secondary btn-sm" data-action="settings-detect-java">${icon('refresh', 13)} 检测</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info"><strong>Java 路径</strong><p class="mono" style="word-break:break-all">${h(javaPath || '尚未选择，启动时自动处理')}</p></div>
+          <div class="setting-control">
+            <button class="btn btn-secondary btn-sm" data-action="settings-pick-java">${icon('file', 13)} 选择</button>
+            ${javaPath ? `<button class="icon-btn" title="清除并自动检测" data-action="settings-clear-java">${icon('x', 15)}</button>` : ''}
+          </div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info"><strong>自动下载 Java</strong><p>从 Eclipse Adoptium 获取官方 Temurin JRE。</p></div>
+          <div class="setting-control">
+            <div class="select-wrap"><select id="java-major">
+              <option value="8">Java 8（旧版本）</option>
+              <option value="17">Java 17（1.18–1.20.4）</option>
+              <option value="21" selected>Java 21（1.20.5+）</option>
+            </select><span class="select-arrow">${icon('chevronDown', 13)}</span></div>
+            <button class="btn btn-secondary btn-sm" data-action="settings-download-java">${icon('download', 13)} 下载</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel settings-panel">
+        <div class="settings-head"><span class="head-icon">${icon('globe', 16)}</span><div><h3>下载源</h3><p>自动测速，优先使用更快的源</p></div></div>
+        <div class="setting-row">
+          <div class="setting-info"><strong>文件下载源</strong><p>自动模式会在启动/下载前测速；第三方镜像只缓存 Mojang 文件，仍会做 SHA-512/SHA-256/SHA-1 校验。</p></div>
+          <div class="setting-control">
+            <div class="source-control">
+              <div class="source-options">
+                <button class="source-option auto ${config.downloadSource === 'auto' ? 'active' : ''}" data-action="settings-source" data-source="auto">
+                  <strong>${icon('activity', 12)} 自动测速（推荐）</strong><span>启动/下载前测速，优先使用最快源</span>
+                </button>
+                <button class="source-option ${config.downloadSource === 'official' ? 'active' : ''}" data-action="settings-source" data-source="official">
+                  <strong>${icon('shield', 12)} Mojang 官方</strong><span>piston-meta.mojang.com</span>
+                </button>
+                <button class="source-option ${config.downloadSource === 'bmclapi' ? 'active' : ''}" data-action="settings-source" data-source="bmclapi">
+                  <strong>${icon('globe', 12)} BMCLAPI 镜像</strong><span>国内社区镜像</span>
+                </button>
+                <button class="source-option ${config.downloadSource === 'fmm' ? 'active' : ''}" data-action="settings-source" data-source="fmm">
+                  <strong>${icon('globe', 12)} FastMinecraftMirror</strong><span>Mojang / Forge / Fabric</span>
+                </button>
+              </div>
+              <div class="source-test">
+                <button class="btn btn-ghost btn-sm" data-action="settings-test-source" ${state.sourceTest?.loading ? 'disabled' : ''}>${state.sourceTest?.loading ? '<span class="spinner light"></span> 测速中' : icon('activity', 13) + ' 测速'}</button>
+                ${state.sourceTest && !state.sourceTest.loading && !state.sourceTest.error && state.sourceTest.recommended && config.downloadSource !== 'auto' && state.sourceTest.recommended !== config.downloadSource ? `<button class="btn btn-secondary btn-sm" data-action="settings-apply-source" data-source="${h(state.sourceTest.recommended)}">使用推荐源</button>` : ''}
+              </div>
+              <div class="source-test-summary ${state.sourceTest?.error ? 'error' : ''}">${h(sourceTestSummary())}</div>
+            </div>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info"><strong>模组来源</strong><p>通过 Modrinth 官方 API 搜索，自动解析必要前置。</p></div>
+          <div class="setting-control"><button class="btn btn-secondary btn-sm" data-action="external" data-url="https://modrinth.com">${icon('external', 13)} 访问 Modrinth</button></div>
+        </div>
+      </section>
+
+      <section class="panel settings-panel">
+        <div class="settings-head"><span class="head-icon">${icon('user', 16)}</span><div><h3>账号</h3><p>离线账号或微软账号</p></div></div>
+        <div class="setting-row">
+          <div class="setting-info"><strong>当前账号</strong><p>${account?.type === 'microsoft' ? '微软账号，可进入正版服务器。' : '离线账号，仅用于单人游戏与离线服务器。'}</p></div>
+          <div class="setting-control">
+            <div class="account-row">${account ? avatar(account.name) : ''}<div><strong>${h(account?.name || '—')}</strong><span>${account?.type === 'microsoft' ? 'Microsoft' : 'Offline'}</span></div></div>
+            <button class="btn btn-secondary btn-sm" data-action="open-account">${icon('users', 13)} 管理</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info"><strong>微软登录</strong><p>需要你自己的 Azure 公共客户端 ID，凭据仅保存在本机。</p></div>
+          <div class="setting-control"><button class="btn btn-secondary btn-sm" data-action="open-account">${icon('external', 13)} 配置</button></div>
+        </div>
+      </section>
+
+      <section class="panel settings-panel wide">
+        <div class="settings-head"><span class="head-icon">${icon('info', 16)}</span><div><h3>关于PMCS launcher</h3><p>一个独立、开源的 Minecraft Java 版启动器</p></div></div>
+        <div class="setting-row">
+          <div class="setting-info"><strong>版本信息</strong><p class="about-version">PMCS launcher ${h(state.boot.app.version)} · Electron ${h(state.boot.app.electron)} · ${h(state.boot.app.platform)}/${h(state.boot.app.arch)}<br>游戏内容版权归 Mojang Studios 与 Microsoft 所有。本启动器不附带游戏本体，所有原版文件均从官方源或其镜像下载。</p></div>
+          <div class="setting-control about-links">
+            <button class="about-link" data-action="external" data-url="https://www.minecraft.net/zh-hans">${icon('globe', 13)} Minecraft 官网</button>
+            <button class="about-link" data-action="external" data-url="https://www.minecraft.net/zh-hans/download">${icon('download', 13)} 官方下载</button>
+            <button class="about-link" data-action="external" data-url="https://modrinth.com">${icon('layers', 13)} Modrinth</button>
+            <button class="about-link" data-action="open-logs-dir">${icon('terminal2', 13)} 启动器日志</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info"><strong>数据位置</strong><p class="mono" style="word-break:break-all">${h(state.boot.config.gameDir)}</p></div>
+          <div class="setting-control"><button class="btn btn-secondary btn-sm" data-action="open-game-dir">${icon('folder', 13)} 打开</button></div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info"><strong>关于作者</strong><p>作者介绍、联系方式与项目说明（内容待补充）。</p></div>
+          <div class="setting-control"><button class="btn btn-secondary btn-sm" data-action="open-about-author">${icon('user', 13)} 查看</button></div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info"><strong>赞赏作者</strong><p>如果这个项目帮到了你，欢迎自愿请作者喝杯咖啡；不绑定任何特权。</p></div>
+          <div class="setting-control"><button class="btn btn-secondary btn-sm" data-action="open-sponsor">${icon('coffee', 13)} 前往</button></div>
+        </div>
+      </section>
+    </div>
+  </div>`;
+  hydrateIcons($('#view'));
+  loadCacheInfo();
+}
+
+function formatCacheSize(bytes) {
+  const value = Number(bytes) || 0;
+  if (value >= 1024 * 1024 * 1024) return `${(value / 1024 / 1024 / 1024).toFixed(2)} GB`;
+  if (value >= 1024 * 1024) return `${(value / 1024 / 1024).toFixed(1)} MB`;
+  if (value >= 1024) return `${(value / 1024).toFixed(0)} KB`;
+  return `${value} B`;
+}
+
+async function loadCacheInfo() {
+  const summary = $('#cache-summary');
+  const detail = $('#cache-detail');
+  if (!summary) return;
+  try {
+    const info = await api.invoke('cache:info');
+    summary.textContent = `${formatCacheSize(info.bytes)} · ${info.files} 个文件`;
+    const parts = (info.items || []).filter((item) => item.bytes > 0).map((item) => `${item.label} ${formatCacheSize(item.bytes)}`);
+    if (detail) detail.textContent = parts.length ? parts.join(' · ') : '当前没有可清理的缓存';
+  } catch (err) {
+    summary.textContent = '缓存信息读取失败';
+    if (detail) detail.textContent = err.message || String(err);
+  }
+}
+
+async function clearCurrentCache() {
+  const answer = await confirmDialog({
+    title: '清除当前缓存',
+    message: '将删除 Java 运行时压缩包、版本清单缓存和 Tailscale 安装包缓存。<br><br>不会删除已安装版本、实例、存档、模组、光影或资源文件。',
+    confirmText: '清除缓存',
+    danger: true,
+  });
+  if (!answer.confirmed) return;
+  try {
+    const info = await api.invoke('cache:clear');
+    const summary = $('#cache-summary');
+    const detail = $('#cache-detail');
+    if (summary) summary.textContent = `${formatCacheSize(info.bytes)} · ${info.files} 个文件`;
+    if (detail) detail.textContent = '缓存已清空';
+    toast('缓存已清除', '已释放缓存文件，版本与实例不受影响', 'success', 3200);
+  } catch (err) {
+    toast('清除缓存失败', err.message || String(err), 'error', 8000);
+  }
+}
+
+async function testDownloadSources() {
+  if (state.sourceTest?.loading) return;
+  state.sourceTest = { loading: true };
+  renderSettingsRoute();
+  try {
+    const result = await api.invoke('sources:test');
+    state.sourceTest = result;
+    if (state.route === 'settings') renderSettingsRoute();
+    const sources = result.sources || result;
+    const usable = Object.values(sources).some((item) => item?.ok && item.bytes > 64 * 1024);
+    if (!usable) {
+      toast('测速失败', '三个下载源都无法正常连接，请检查网络或代理设置', 'error', 8000);
+    } else {
+      const names = { official: 'Mojang 官方', bmclapi: 'BMCLAPI 镜像', fmm: 'FastMinecraftMirror' };
+      const label = names[result.recommended] || 'Mojang 官方';
+      toast('下载源测速完成', `建议使用 ${label} · 官方 ${sourceSpeedText(sources.official)} / BMCLAPI ${sourceSpeedText(sources.bmclapi)} / FMM ${sourceSpeedText(sources.fmm)}`, 'info', 9000);
+    }
+  } catch (err) {
+    state.sourceTest = { error: err.message || String(err) };
+    if (state.route === 'settings') renderSettingsRoute();
+    toast('测速失败', err.message || String(err), 'error', 7000);
+  }
+}
+
+async function applyDownloadSource(source) {
+  const allowed = ['auto', 'official', 'bmclapi', 'fmm'];
+  const next = allowed.includes(source) ? source : 'auto';
+  await saveConfig({ downloadSource: next });
+  if (state.sourceTest && !state.sourceTest.loading) state.sourceTest.current = next;
+  if (state.route === 'settings') renderSettingsRoute();
+  const messages = {
+    auto: '下载前会自动测速，优先使用最快的源',
+    official: '后续下载将使用 Mojang 官方源',
+    bmclapi: '后续下载将使用 BMCLAPI 镜像',
+    fmm: '后续下载将使用 FastMinecraftMirror',
+  };
+  toast('下载源已切换', messages[next], 'info');
+}
+
+async function migrateStorageDir(type) {
+  const config = state.boot.config;
+  const isGame = type === 'game';
+  const current = isGame ? config.gameDir : (config.resourceDir || config.gameDir);
+  try {
+    const dir = await api.invoke('app:pickDirectory', {
+      title: isGame ? '选择新的游戏目录' : '选择新的资源目录',
+      defaultPath: current,
+    });
+    if (!dir || pathNormalize(dir) === pathNormalize(current)) return;
+    const answer = await confirmDialog({
+      title: isGame ? '迁移游戏目录' : '迁移资源目录',
+      message: `将把当前内容迁移到 <strong>${h(dir)}</strong>。<br><br>启动器会先复制并校验，校验通过后才删除原目录。<br>如果目标目录里已有其他文件，会自动创建新的子文件夹。<br><br><b>迁移期间请不要启动游戏。</b>`,
+      confirmText: '开始迁移',
+      danger: true,
+    });
+    if (!answer.confirmed) return;
+    toast('正在迁移目录', '文件较多时可能需要几分钟，请勿关闭启动器', 'info', 60000);
+    const result = await api.invoke('paths:migrate', { type, path: dir });
+    await reloadBoot(false);
+    state.versions = null;
+    resetModsState();
+    state.boot = await api.invoke('app:bootstrap');
+    state.selectedInstanceId = state.boot.library.activeInstanceId || state.boot.library.instances[0]?.id || null;
+    syncSelection();
+    renderShell();
+    renderRoute();
+    toast(isGame ? '游戏目录迁移完成' : '资源目录迁移完成', `${result.path} · 已校验 ${result.files || 0} 个文件`, 'success', 9000);
+  } catch (err) {
+    toast('目录迁移失败', cleanError(err), 'error', 12000);
+  }
+}
+
+function pathNormalize(value) {
+  return String(value || '').replace(/[\\/]+/g, '\\').replace(/\\$/, '').toLowerCase();
+}
+
+async function chooseGameDir() {
+  try {
+    const dir = await api.invoke('app:pickDirectory', { title: '选择 Minecraft 游戏目录', defaultPath: state.boot.config.gameDir });
+    if (!dir || dir === state.boot.config.gameDir) return;
+    const answer = await confirmDialog({
+      title: '切换游戏目录',
+      message: `将切换到 <strong>${h(dir)}</strong>。<br>启动器会加载这个目录里已有的实例；原目录的文件不会被移动或删除。`,
+      confirmText: '切换目录',
+    });
+    if (!answer.confirmed) return;
+    const result = await api.invoke('config:update', { gameDir: dir });
+    state.versions = null;
+    resetModsState();
+    state.boot.config = result.config;
+    state.boot.library = result.bootstrap.library;
+    state.boot.accounts = result.bootstrap.accounts;
+    state.selectedInstanceId = result.bootstrap.library.activeInstanceId || result.bootstrap.library.instances[0]?.id || null;
+    syncSelection();
+    renderShell();
+    renderRoute();
+    toast('游戏目录已切换', dir, 'success');
+  } catch (err) {
+    toast('切换目录失败', err.message || String(err), 'error');
+  }
+}
+
+async function detectJavaForSettings() {
+  const btn = $('[data-action="settings-detect-java"]');
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner light"></span> 检测中';
+  }
+  try {
+    const result = await api.invoke('java:detect');
+    state.javaDetect = result;
+    if (result.java) {
+      await saveConfig({ javaPath: result.java.path });
+      toast('已找到 Java', `Java ${result.java.major} · ${result.java.path}`, 'success', 6000);
+    } else {
+      toast('没有找到 Java', '可以手动选择 java.exe，或使用自动下载', 'info', 6000);
+    }
+    renderSettingsRoute();
+  } catch (err) {
+    toast('Java 检测失败', err.message || String(err), 'error');
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = `${icon('refresh', 13)} 检测`;
+    }
+  }
+}
+
+async function pickJavaForSettings() {
+  try {
+    const file = await api.invoke('app:pickFile', { title: '选择 java.exe', filters: [{ name: 'Java 可执行文件', extensions: ['exe'] }] });
+    if (!file) return;
+    await saveConfig({ javaPath: file });
+    state.javaDetect = await api.invoke('java:detect');
+    renderSettingsRoute();
+    toast('Java 路径已保存', file, 'success');
+  } catch (err) {
+    toast('设置 Java 失败', err.message || String(err), 'error');
+  }
+}
+
+async function downloadJavaForSettings() {
+  const major = Number($('#java-major')?.value || 21);
+  const btn = $('[data-action="settings-download-java"]');
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner light"></span> 准备中';
+  }
+  try {
+    const result = await api.invoke('java:ensure', major);
+    await reloadBoot(false);
+    state.javaDetect = { java: { path: result.path, major: result.major } };
+    renderSettingsRoute();
+    toast('Java 已就绪', `Java ${result.major} · ${result.path}`, 'success', 6000);
+  } catch (err) {
+    toast('Java 下载失败', err.message || String(err), 'error', 9000);
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = `${icon('download', 13)} 下载`;
+    }
+  }
+}
+
+function sponsorChannels() {
+  const channels = Array.isArray(SPONSOR_CONFIG.channels) ? [...SPONSOR_CONFIG.channels] : [];
+  return channels
+    .filter((item) => item && item.id && (item.type === 'qr' || item.type === 'link'))
+    .sort((a, b) => (Number(a.order) || 9999) - (Number(b.order) || 9999));
+}
+
+function sponsorThanksHtml() {
+  const list = Array.isArray(SPONSOR_CONFIG.thanks) ? SPONSOR_CONFIG.thanks.filter(Boolean) : [];
+  if (!list.length) return `<div class="sponsor-thanks-empty">${h(SPONSOR_CONFIG.thanksEmptyText || '期待成为第一位支持者')}</div>`;
+  return `<div class="sponsor-thanks-list">${list.map((item) => {
+    const name = typeof item === 'string' ? item : item.name || '';
+    const avatarUrl = typeof item === 'object' && item ? item.avatar : '';
+    const note = typeof item === 'object' && item ? item.note || '' : '';
+    return `<span class="sponsor-thanks-item" title="${h(note || name)}">${avatarUrl ? `<img src="${h(avatarUrl)}" alt="">` : `<span class="sponsor-thanks-initial">${h(String(name).slice(0, 1) || '♥')}</span>`}<span>${h(name)}</span></span>`;
+  }).join('')}</div>`;
+}
+
+function sponsorBodyHtml() {
+  const channels = sponsorChannels();
+  const qrChannels = channels.filter((item) => item.type === 'qr' && item.image);
+  const links = [
+    ...channels.filter((item) => item.type === 'link' && item.url),
+    ...(Array.isArray(SPONSOR_CONFIG.links) ? SPONSOR_CONFIG.links : []).filter((item) => item && item.url),
+  ];
+  return `<div class="sponsor-modal">
+    <div class="sponsor-hero">
+      <span class="sponsor-hero-icon">${icon('coffee', 24)}</span>
+      <div>
+        <div class="sponsor-eyebrow">${h(SPONSOR_CONFIG.eyebrow || 'THANK YOU')}</div>
+        <h3>${h(SPONSOR_CONFIG.intro || '如果这个项目帮到了你，欢迎请我喝杯咖啡。')}</h3>
+        <p>${h(SPONSOR_CONFIG.message || '你的支持是我持续更新的最大动力。')}</p>
+      </div>
+    </div>
+
+    ${qrChannels.length ? `<div class="sponsor-qr-grid">${qrChannels.map((item) => `
+      <div class="sponsor-channel" data-sponsor-card>
+        <button class="sponsor-qr" type="button" data-sponsor-preview title="点击放大">
+          <img src="${h(item.image)}" alt="${h(item.alt || item.name || '赞赏码')}" loading="lazy" data-sponsor-qr>
+        </button>
+        <div class="sponsor-channel-copy">
+          <strong>${h(item.name || '赞赏渠道')}</strong>
+          <span>${h(item.description || '扫码自愿赞赏')}</span>
+        </div>
+      </div>`).join('')}</div>` : ''}
+
+    <div class="sponsor-empty" id="sponsor-empty" ${qrChannels.length ? 'hidden' : ''}>
+      当前未配置可用的赞赏码，请稍后再试。
+    </div>
+
+    ${links.length ? `<div class="sponsor-links">
+      <div class="sponsor-section-label">其他支持方式</div>
+      <div class="sponsor-link-list">${links.map((item) => `
+        <button class="sponsor-link" type="button" data-action="external" data-url="${h(item.url)}">
+          <span>${h(item.name || '外部链接')}</span>
+          <small>${h(item.description || '')}</small>
+          ${icon('external', 13)}
+        </button>`).join('')}</div>
+    </div>` : ''}
+
+    <div class="sponsor-thanks">
+      <div class="sponsor-section-label">感谢名单</div>
+      ${sponsorThanksHtml()}
+    </div>
+
+    <div class="sponsor-disclaimer">
+      ${icon('info', 14)}
+      <span>${h(SPONSOR_CONFIG.disclaimer || '赞赏/赞助属于自愿无偿行为，不绑定任何特权。')}</span>
+    </div>
+  </div>`;
+}
+
+let sponsorPreview = null;
+
+function closeSponsorPreview() {
+  if (!sponsorPreview) return;
+  const current = sponsorPreview;
+  sponsorPreview = null;
+  current.classList.remove('open');
+  document.removeEventListener('keydown', current._onKey);
+  setTimeout(() => current.remove(), 180);
+}
+
+function openSponsorPreview(src, alt) {
+  closeSponsorPreview();
+  const overlay = document.createElement('div');
+  overlay.className = 'sponsor-preview';
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-modal', 'true');
+  overlay.innerHTML = `<div class="sponsor-preview-inner"><img src="${h(src)}" alt="${h(alt || '赞赏码')}"><span>点击任意位置关闭</span></div>`;
+  const onKey = (event) => { if (event.key === 'Escape') closeSponsorPreview(); };
+  overlay._onKey = onKey;
+  overlay.addEventListener('click', closeSponsorPreview);
+  document.addEventListener('keydown', onKey);
+  document.body.appendChild(overlay);
+  sponsorPreview = overlay;
+  requestAnimationFrame(() => overlay.classList.add('open'));
+}
+
+function updateSponsorFallback(root) {
+  const empty = $('#sponsor-empty', root);
+  if (!empty) return;
+  const cards = $$('[data-sponsor-card]', root);
+  const visible = cards.filter((card) => !card.hidden);
+  empty.hidden = visible.length > 0;
+}
+
+function openSponsorModal() {
+  const dialog = openModal({
+    title: SPONSOR_CONFIG.title || '支持作者',
+    subtitle: '自愿赞赏，不绑定任何特权。',
+    wide: true,
+    body: sponsorBodyHtml(),
+    onClose() { closeSponsorPreview(); },
+    onMount(root) {
+      $$('[data-sponsor-card]', root).forEach((card) => {
+        const img = $('[data-sponsor-qr]', card);
+        if (!img) return;
+        const hide = () => {
+          card.hidden = true;
+          updateSponsorFallback(root);
+        };
+        img.addEventListener('error', hide);
+        if (img.complete && img.naturalWidth === 0) hide();
+        $('[data-sponsor-preview]', card)?.addEventListener('click', () => {
+          openSponsorPreview(img.src, img.alt);
+        });
+      });
+      updateSponsorFallback(root);
+    },
+  });
+  return dialog;
+}
+
+async function confirmCloseDialog() {
+  const action = document.querySelector('input[name="close-action"]:checked')?.value || 'tray';
+  const remember = Boolean(document.querySelector('#close-remember')?.checked);
+  closeModal();
+  try {
+    await api.invoke('app:closeAction', { action, remember });
+  } catch (err) {
+    toast('关闭操作失败', err.message || String(err), 'error', 6000);
+  }
+}
+
+async function cancelCloseDialog() {
+  closeModal();
+  try { await api.invoke('app:closeAction', { action: 'cancel' }); } catch (_) { /* ignore */ }
+}
+
+function openCloseDialog() {
+  const preference = String(state.boot?.config?.closeAction || 'ask');
+  const defaultAction = preference === 'quit' ? 'quit' : 'tray';
+  openModal({
+    title: '关闭 PMCS launcher',
+    subtitle: '请选择关闭方式',
+    closable: false,
+    body: `<div class="close-dialog">
+      <p class="close-question">您关闭了应用，您是想：</p>
+      <label class="close-choice">
+        <input type="radio" name="close-action" value="tray" ${defaultAction === 'tray' ? 'checked' : ''}>
+        <span class="close-choice-body"><strong>最小化到托盘</strong><small>窗口隐藏到系统托盘，游戏和下载任务继续在后台运行。</small></span>
+      </label>
+      <label class="close-choice">
+        <input type="radio" name="close-action" value="quit" ${defaultAction === 'quit' ? 'checked' : ''}>
+        <span class="close-choice-body"><strong>退出 PMCS launcher</strong><small>结束启动器及其关联进程，未保存的游戏进度可能会丢失。</small></span>
+      </label>
+      <p class="close-hint">之后可以在设置栏里更改这个选项。</p>
+      <label class="close-remember"><input type="checkbox" id="close-remember"> 记住该选项</label>
+    </div>`,
+    footer: '<button class="btn btn-secondary" type="button" data-action="close-dialog-cancel">暂不退出</button><button class="btn btn-primary" type="button" data-action="close-dialog-confirm">退出启动器</button>',
+    onMount() {
+      api.invoke('app:closePromptReady').catch(() => {});
+    },
+  });
+}
+
+const ANNOUNCEMENT_SEEN_KEY = 'ol.announcementVersion';
+
+function readAnnouncementSeen() {
+  const configured = String(state.boot?.config?.announcementSeenVersion || '');
+  if (configured) return configured;
+  try { return localStorage.getItem(ANNOUNCEMENT_SEEN_KEY) || ''; } catch (_) { return ''; }
+}
+
+function markAnnouncementSeen(version) {
+  const value = String(version || '');
+  state.boot.config.announcementSeenVersion = value;
+  try { localStorage.setItem(ANNOUNCEMENT_SEEN_KEY, value); } catch (_) { /* ignore */ }
+  if (api) api.invoke('config:update', { announcementSeenVersion: value }).catch(() => {});
+}
+
+function maybeOpenAnnouncements() {
+  const version = String(state.boot?.app?.version || '');
+  if (!version || readAnnouncementSeen() === version) return;
+  let attempts = 0;
+  const tryOpen = () => {
+    if (readAnnouncementSeen() === version) return;
+    // 首次启动可能先弹创建账户；不要叠两个弹窗，关闭后再展示公告。
+    if (document.querySelector('.modal')) {
+      attempts += 1;
+      if (attempts < 30) setTimeout(tryOpen, 1200);
+      return;
+    }
+    markAnnouncementSeen(version);
+    openAnnouncements();
+  };
+  setTimeout(tryOpen, 1100);
+}
+
+function openAnnouncements() {
+  markAnnouncementSeen(state.boot?.app?.version);
+  const current = String(state.boot?.app?.version || '');
+  const entries = (Array.isArray(CHANGELOG) ? CHANGELOG : []).slice().sort((a, b) => {
+    const av = String(a.version || '').split('.').map(Number);
+    const bv = String(b.version || '').split('.').map(Number);
+    for (let i = 0; i < 3; i += 1) if ((av[i] || 0) !== (bv[i] || 0)) return (bv[i] || 0) - (av[i] || 0);
+    return 0;
+  });
+  openModal({
+    title: '更新公告',
+    subtitle: `PMCS launcher ${current || '当前版本'} · 从 1.0.0 到 ${current || '现在'}`,
+    wide: true,
+    body: `<div class="announcement-board">
+      <div class="announcement-lead">${icon('bell', 18)}<div><strong>版本更新记录</strong><p>按项目实际保留的版本节点整理。1.0.1–1.0.4 没有单独保留发布记录，因此不虚构内容。</p></div></div>
+      <div class="announcement-list">${entries.map((entry) => {
+        const isCurrent = String(entry.version) === current || entry.current;
+        return `<details class="announcement-version ${isCurrent ? 'current' : ''}" ${isCurrent ? 'open' : ''}>
+          <summary>
+            <span class="announcement-version-tag">v${h(entry.version)}</span>
+            <span class="announcement-summary"><strong>${h(entry.title)}</strong><small>${entry.items?.length || 0} 项更新</small></span>
+            ${isCurrent ? '<span class="announcement-current">当前版本</span>' : ''}
+          </summary>
+          <ul>${(entry.items || []).map((item) => `<li>${h(item)}</li>`).join('')}</ul>
+        </details>`;
+      }).join('')}</div>
+    </div>`,
+    footer: `<button class="btn btn-primary" data-modal-close>知道了</button>`,
+  });
+}
+
+function openAboutAuthor() {
+  const info = SPONSOR_CONFIG.aboutAuthor || {};
+  openModal({
+    title: info.title || '关于作者',
+    subtitle: '作者介绍与联系方式',
+    body: `<div class="about-author-content">
+      <p>${h(info.body || '这里暂时空置，后续会补充作者介绍。')}</p>
+      <button class="btn btn-secondary btn-sm" type="button" data-action="open-sponsor">${icon('coffee', 14)} 赞赏作者</button>
+    </div>`,
+  });
+}
+
+function openAccountModal(options = {}) {
+  if (!state.boot) return;
+  const firstRun = Boolean(options.firstRun);
+  let pollTimer = null;
+  let pollBusy = false;
+  const dialog = openModal({
+    title: firstRun ? '首次使用 · 创建账户' : '账号管理',
+    subtitle: firstRun
+      ? '选择一个账户类型开始。本地账户无需联网；微软账户用于正版验证与多人服务器。'
+      : '离线账号无需联网；微软账号用于正版验证与多人服务器。',
+    wide: true,
+    closable: !firstRun,
+    body: renderAccountModalBody(firstRun),
+    onClose() {
+      if (pollTimer) clearInterval(pollTimer);
+    },
+    onMount(root, close) {
+      root.querySelectorAll('[data-account-tab]').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          root.querySelectorAll('[data-account-tab]').forEach((item) => item.classList.toggle('active', item === tab));
+          root.querySelectorAll('[data-account-pane]').forEach((pane) => { pane.hidden = pane.dataset.accountPane !== tab.dataset.accountTab; });
+        });
+      });
+
+      root.querySelectorAll('[data-select-account]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          try {
+            await api.invoke('accounts:setActive', btn.dataset.selectAccount);
+            await reloadBoot(false);
+            renderShell();
+            close();
+            renderRoute();
+            toast('账号已切换', getAccount()?.name || '', 'success');
+          } catch (err) {
+            toast('切换账号失败', err.message || String(err), 'error');
+          }
+        });
+      });
+
+      root.querySelectorAll('[data-remove-account]').forEach((btn) => {
+        let armed = false;
+        btn.addEventListener('click', async () => {
+          if (!armed) {
+            armed = true;
+            btn.innerHTML = icon('alert', 14);
+            btn.title = '再次点击确认删除';
+            setTimeout(() => { armed = false; btn.innerHTML = icon('trash', 14); btn.title = '移除账号'; }, 3000);
+            return;
+          }
+          try {
+            const result = await api.invoke('accounts:remove', btn.dataset.removeAccount);
+            state.boot.accounts = result;
+            await reloadBoot(false);
+            close();
+            openAccountModal();
+            toast('账号已移除', '', 'info');
+          } catch (err) {
+            toast('移除失败', err.message || String(err), 'error');
+          }
+        });
+      });
+
+      $('#offline-account-form', root)?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const input = $('#offline-name', root);
+        const error = $('#offline-error', root);
+        error.hidden = true;
+        try {
+          await api.invoke('accounts:addOffline', input.value);
+          await reloadBoot(false);
+          renderShell();
+          close();
+          renderRoute();
+          toast('离线账号已添加', getAccount()?.name || '', 'success');
+        } catch (err) {
+          error.hidden = false;
+          error.textContent = err.message || String(err);
+        }
+      });
+
+      const msStart = $('#ms-start', root);
+      root.querySelector('[data-ms-azure]')?.addEventListener('click', () => {
+        openExternal('https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade');
+      });
+      msStart?.addEventListener('click', async () => {
+        const clientId = $('#ms-client-id', root).value.trim();
+        const area = $('#ms-area', root);
+        const error = $('#ms-error', root);
+        error.hidden = true;
+        msStart.disabled = true;
+        msStart.innerHTML = '<span class="spinner"></span> 正在获取代码';
+        try {
+          const data = await api.invoke('accounts:msStart', clientId);
+          area.innerHTML = `<div class="ms-code">${h(data.userCode)}</div>
+            <p class="form-note" style="text-align:center">请在浏览器中输入上面的代码并登录微软账号。</p>
+            <div class="ms-steps">
+              <div class="ms-step">打开 <button type="button" class="section-link" data-ms-link="${h(data.verificationUri)}">${h(data.verificationUri)}</button></div>
+              <div class="ms-step">输入设备代码，并允许启动器访问 Xbox Live 与 Minecraft。</div>
+              <div class="ms-step">完成后保持此窗口打开，启动器会自动继续。</div>
+            </div>
+            <div class="ms-status"><span class="spinner light"></span><span id="ms-status-text">等待你在浏览器中完成登录…</span></div>`;
+          area.querySelector('[data-ms-link]')?.addEventListener('click', (event) => openExternal(event.currentTarget.dataset.msLink));
+          const statusText = $('#ms-status-text', root);
+          let interval = Math.max(3, Number(data.interval) || 5) * 1000;
+          if (pollTimer) clearInterval(pollTimer);
+          pollTimer = setInterval(async () => {
+            if (pollBusy) return;
+            pollBusy = true;
+            try {
+              const result = await api.invoke('accounts:msPoll', { deviceCode: data.deviceCode, clientId: data.clientId });
+              if (result.status === 'success') {
+                clearInterval(pollTimer);
+                pollTimer = null;
+                await reloadBoot(false);
+                renderShell();
+                close();
+                renderRoute();
+                toast('微软登录成功', result.account?.name || '', 'success', 6000);
+              } else if (result.status === 'pending') {
+                if (statusText) statusText.textContent = '等待你在浏览器中完成登录…';
+              } else if (result.status === 'slow_down') {
+                interval += 5000;
+              } else {
+                clearInterval(pollTimer);
+                pollTimer = null;
+                if (statusText) statusText.textContent = result.error || '登录失败';
+                const msStatus = statusText?.closest('.ms-status');
+                if (msStatus) { msStatus.classList.add('error'); msStatus.querySelector('.spinner')?.remove(); }
+              }
+            } catch (err) {
+              if (statusText) statusText.textContent = err.message || String(err);
+            } finally {
+              pollBusy = false;
+            }
+          }, interval);
+        } catch (err) {
+          error.hidden = false;
+          error.textContent = err.message || String(err);
+          msStart.disabled = false;
+          msStart.innerHTML = `${icon('external', 14)} 生成登录代码`;
+        }
+      });
+    },
+  });
+  return dialog;
+}
+
+function renderAccountModalBody(firstRun = false) {
+  const accounts = state.boot.accounts.accounts;
+  const activeId = state.boot.accounts.activeId;
+  const list = accounts.length ? `<div class="account-list">
+    ${accounts.map((account) => `<div class="account-item ${account.id === activeId ? 'active' : ''}">
+      ${avatar(account.name)}
+      <div class="account-row"><div><strong>${h(account.name)}</strong><span>${account.type === 'microsoft' ? '微软账号' : '离线账号'}${account.id === activeId ? ' · 当前使用' : ''}</span></div></div>
+      <div class="account-item-actions">
+        ${account.id === activeId ? '<span class="chip green">使用中</span>' : `<button class="btn btn-sm btn-ghost" data-select-account="${h(account.id)}">使用</button>`}
+        <button class="icon-btn danger" title="移除账号" data-remove-account="${h(account.id)}">${icon('trash', 14)}</button>
+      </div>
+    </div>`).join('')}
+  </div>` : '';
+  return `${list}
+  ${firstRun ? `<div class="notice info">${icon('user', 16)}<span>首次使用需要创建一个账户。本地账户适合单人和离线服务器；微软账户可加入正版验证服务器。之后可以在左下角随时切换。</span></div>` : ''}
+  <div class="tab-row">
+    <button type="button" class="active" data-account-tab="offline">离线账号</button>
+    <button type="button" data-account-tab="microsoft">微软登录</button>
+  </div>
+  <div data-account-pane="offline">
+    <form id="offline-account-form" autocomplete="off">
+      <div class="form-error" id="offline-error" hidden></div>
+      <div class="field">
+        <label for="offline-name">玩家名</label>
+        <input class="input" id="offline-name" maxlength="16" placeholder="3–16 位字母、数字或下划线" value="${h(getAccount()?.type === 'offline' ? getAccount().name : '')}">
+        <div class="field-hint">离线账号的 UUID 根据玩家名生成。请不要用它进入需要正版验证的服务器。</div>
+      </div>
+      <button class="btn btn-primary btn-block" type="submit">${icon('plus', 15)} 添加并使用离线账号</button>
+    </form>
+  </div>
+  <div data-account-pane="microsoft" hidden>
+    <div class="notice info">${icon('info', 16)}<span>微软登录使用 OAuth 2.0 设备代码流。你需要一个已购买 Minecraft: Java 版的微软账号，以及在 Azure 注册的公共客户端应用 ID。启动器不会上传你的令牌。</span></div>
+    <div class="field">
+      <label for="ms-client-id">Azure 客户端 ID</label>
+      <input class="input mono" id="ms-client-id" value="${h(state.boot.config.msClientId || '')}" placeholder="00000000-0000-0000-0000-000000000000">
+      <div class="field-hint">在 Azure 门户的「应用注册」中创建应用，启用「允许公共客户端流」，并将重定向 URI 设为任意本地地址（设备代码流不需要回跳）。</div>
+    </div>
+    <div class="form-error" id="ms-error" hidden></div>
+    <div id="ms-area">
+      <div class="empty-actions" style="justify-content:flex-start;margin:2px 0 12px">
+        <button class="btn btn-primary" type="button" id="ms-start">${icon('external', 14)} 生成登录代码</button>
+        <button class="btn btn-ghost" type="button" data-ms-azure>如何获取？</button>
+      </div>
+    </div>
+    <p class="form-note">微软账号登录依赖微软服务。若无法连接，请使用离线账号进行单人游戏。</p>
+  </div>`;
+}
+

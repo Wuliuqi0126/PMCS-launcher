@@ -6,9 +6,18 @@
  */
 export const CHANGELOG = [
   {
+    version: '2.13.0',
+    title: '视图层按路由拆分',
+    current: true,
+    items: [
+      'app.js 拆分为 10 个路由源文件，构建时合并。',
+      'app.js 不再进入 Git，新增 build:app。',
+      '运行时加载方式保持不变，降低回归风险。',
+    ],
+  },
+  {
     version: '2.12.0',
     title: '任务中心',
-    current: true,
     items: [
       '标题栏新增任务中心，汇总进行中和最近任务。',
       '支持收起右下角任务卡片，任务继续在后台执行。',
