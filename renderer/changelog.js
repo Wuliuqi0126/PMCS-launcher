@@ -6,9 +6,17 @@
  */
 export const CHANGELOG = [
   {
+    version: '2.19.0',
+    title: '设置页重组',
+    current: true,
+    items: [
+      '下载源与网络测速合并到同一容器。',
+      '设置拆分为游戏设置、性能设置和资源设置。',
+    ],
+  },
+  {
     version: '2.18.1',
     title: '联机页面板细线修复',
-    current: true,
     items: [
       '关闭联机页面板的 backdrop-filter。',
       '修复高分屏缩放下卡片边缘的细微白线。',
