@@ -6,9 +6,17 @@
  */
 export const CHANGELOG = [
   {
+    version: '2.18.0',
+    title: '设置页网络测速',
+    current: true,
+    items: [
+      '游戏源、模组、光影、Java 分别测速。',
+      '新增一键测速，查看首字节延迟和吞吐。',
+    ],
+  },
+  {
     version: '2.17.0',
     title: '下载源分流',
-    current: true,
     items: [
       '自动测速移除 FMM，meta/assets/libraries 分别排名。',
       '标准依赖库优先国内 Maven，专用构件保留专用源。',

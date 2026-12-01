@@ -1,3 +1,68 @@
+function speedSourceLabel(id) {
+  return { official: '官方', bmclapi: 'BMCLAPI', fmm: 'FMM' }[id] || id || '—';
+}
+
+function speedTestCard(kind, title, description) {
+  const data = state.speedTests?.[kind];
+  const busy = state.speedTesting === kind || state.speedTesting === 'all';
+  let body = '<div class="speed-test-empty">尚未测速</div>';
+  if (busy) body = '<div class="speed-test-empty"><span class="spinner"></span> 测速中…</div>';
+  else if (data?.error) body = `<div class="speed-test-empty error">${h(data.error)}</div>`;
+  else if (kind === 'game' && data?.game?.rankings) {
+    const labels = { meta: '游戏元数据', assets: '游戏资源', libraries: '依赖库' };
+    body = `<div class="speed-test-rows">${Object.entries(labels).map(([key, label]) => {
+      const top = data.game.rankings[key]?.[0];
+      return `<div class="speed-test-row"><span>${label}</span><strong>${top ? `${speedSourceLabel(top.source)} · ${formatSpeed(top.bytesPerSecond)}` : '无可用结果'}</strong></div>`;
+    }).join('')}</div>`;
+  } else if (Array.isArray(data?.results)) {
+    body = `<div class="speed-test-rows">${data.results.map((item) => `<div class="speed-test-row"><span>${h(item.label)}</span><strong class="${item.ok ? 'ok' : 'bad'}">${item.ok ? `${item.firstByteMs}ms · ${formatSpeed(item.bytesPerSecond)}` : h(item.error || '失败')}</strong></div>`).join('')}</div>`;
+  }
+  return `<div class="speed-test-card">
+    <div class="speed-test-card-head"><strong>${h(title)}</strong><span>${h(description)}</span></div>
+    ${body}
+    <button class="btn btn-secondary btn-sm" type="button" data-action="speedtest-run" data-category="${h(kind)}" ${busy ? 'disabled' : ''}>${busy ? '<span class="spinner"></span> 测速中' : `${icon('activity', 12)} 测试${h(title)}`}</button>
+  </div>`;
+}
+
+function speedTestsBody() {
+  return `<div class="speed-test-grid">
+    ${speedTestCard('game', '游戏源', 'Mojang / BMCLAPI · meta / assets / libraries')}
+    ${speedTestCard('mods', '模组', 'Modrinth 直连 / MCIM')}
+    ${speedTestCard('shaders', '光影', 'Modrinth / MCIM')}
+    ${speedTestCard('java', 'Java', '清华 TUNA / Adoptium')}
+  </div>`;
+}
+
+async function runSpeedTest(category) {
+  if (!['game', 'mods', 'shaders', 'java'].includes(category) || state.speedTesting) return;
+  state.speedTesting = category;
+  if (state.route === 'settings') renderSettingsRoute();
+  try {
+    state.speedTests[category] = await api.invoke('speedtest:run', category);
+    toast('测速完成', { game: '游戏源', mods: '模组源', shaders: '光影源', java: 'Java 源' }[category], 'success', 2600);
+  } catch (err) {
+    state.speedTests[category] = { error: cleanError(err) };
+    toast('测速失败', cleanError(err), 'error', 6000);
+  } finally {
+    state.speedTesting = '';
+    if (state.route === 'settings') renderSettingsRoute();
+  }
+}
+
+async function runAllSpeedTests() {
+  if (state.speedTesting) return;
+  state.speedTesting = 'all';
+  if (state.route === 'settings') renderSettingsRoute();
+  const categories = ['game', 'mods', 'shaders', 'java'];
+  const results = await Promise.all(categories.map(async (category) => {
+    try { return [category, await api.invoke('speedtest:run', category)]; } catch (err) { return [category, { error: cleanError(err) }]; }
+  }));
+  for (const [category, result] of results) state.speedTests[category] = result;
+  state.speedTesting = '';
+  if (state.route === 'settings') renderSettingsRoute();
+  toast('一键测速完成', '游戏源、模组、光影和 Java 测速结果已更新', 'success', 4000);
+}
+
 function renderSettingsRoute() {
   const config = state.boot.config;
   const account = getAccount();
@@ -147,11 +212,6 @@ function renderSettingsRoute() {
                   <strong>${icon('globe', 12)} FastMinecraftMirror</strong><span>Mojang / Forge / Fabric</span>
                 </button>
               </div>
-              <div class="source-test">
-                <button class="btn btn-ghost btn-sm" data-action="settings-test-source" ${state.sourceTest?.loading ? 'disabled' : ''}>${state.sourceTest?.loading ? '<span class="spinner light"></span> 测速中' : icon('activity', 13) + ' 测速'}</button>
-                ${state.sourceTest && !state.sourceTest.loading && !state.sourceTest.error && state.sourceTest.recommended && config.downloadSource !== 'auto' && state.sourceTest.recommended !== config.downloadSource ? `<button class="btn btn-secondary btn-sm" data-action="settings-apply-source" data-source="${h(state.sourceTest.recommended)}">使用推荐源</button>` : ''}
-              </div>
-              <div class="source-test-summary ${state.sourceTest?.error ? 'error' : ''}">${h(sourceTestSummary())}</div>
             </div>
           </div>
         </div>
@@ -159,6 +219,11 @@ function renderSettingsRoute() {
           <div class="setting-info"><strong>模组来源</strong><p>通过 Modrinth 官方 API 搜索，自动解析必要前置。</p></div>
           <div class="setting-control"><button class="btn btn-secondary btn-sm" data-action="external" data-url="https://modrinth.com">${icon('external', 13)} 访问 Modrinth</button></div>
         </div>
+      </section>
+
+      <section class="panel settings-panel wide">
+        <div class="settings-head"><span class="head-icon">${icon('activity', 16)}</span><div><h3>网络测速</h3><p>游戏源、模组、光影和 Java 可分别测速，也可以一次全部测试</p></div><button class="btn btn-primary btn-sm" data-action="speedtest-all" ${state.speedTesting ? 'disabled' : ''}>${state.speedTesting === 'all' ? '<span class="spinner"></span> 测速中' : `${icon('activity', 13)} 一键测速`}</button></div>
+        ${speedTestsBody()}
       </section>
 
       <section class="panel settings-panel">

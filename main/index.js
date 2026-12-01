@@ -32,6 +32,7 @@ const { createModCleanup } = require('./mod-cleanup');
 const { createModpacks } = require('./modpacks');
 const { createPaths } = require('./paths');
 const { createUpdater } = require('./updater');
+const speedTest = require('./speedtest');
 const java = require('./java');
 const loaders = require('./loaders');
 const { probeSources, ensureFastestSource, getActiveSource, sourceLabel } = require('./http');
@@ -334,6 +335,7 @@ function registerIpc() {
     return true;
   });
 
+  ipcMain.handle('speedtest:run', (_event, category) => speedTest.run(category));
   ipcMain.handle('updater:check', (_event, options) => updater.check(options || {}));
   ipcMain.handle('updater:open', () => updater.openRelease());
 
