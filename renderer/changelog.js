@@ -12,7 +12,7 @@ export const CHANGELOG = [
     items: [
       '新增 ESLint 配置和 npm run lint。',
       '新增 13 个 node:test 单元测试。',
-      '新增 GitHub Actions CI 和 npm run check。',
+      '新增 GitHub Actions CI 模板和 npm run check。',
       '修复依赖锁和三个重复翻译键。',
     ],
   },

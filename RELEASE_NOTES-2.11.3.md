@@ -4,7 +4,7 @@
 
 - 新增 ESLint 9 配置与 `npm run lint`。
 - 新增 Node 原生 `node:test` 单元测试。
-- 新增 GitHub Actions CI：
+- 新增 GitHub Actions CI 模板：
   - `npm ci --ignore-scripts`
   - `npm run lint`
   - `npm test`
