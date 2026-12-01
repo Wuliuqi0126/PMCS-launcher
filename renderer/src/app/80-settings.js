@@ -60,7 +60,7 @@ async function runAllSpeedTests() {
   for (const [category, result] of results) state.speedTests[category] = result;
   state.speedTesting = '';
   if (state.route === 'settings') renderSettingsRoute();
-  toast('一键测速完成', '游戏源、模组、光影和 Java 测速结果已更新', 'success', 4000);
+  toast('一键测速完成', '测速结果已更新', 'success', 4000);
 }
 
 function renderSettingsRoute() {
@@ -80,7 +80,6 @@ function renderSettingsRoute() {
       <div class="page-head-copy">
         <div class="eyebrow">Settings</div>
         <h1 class="page-title">设置</h1>
-        <p class="page-subtitle">配置会立即保存。迁移游戏或资源目录时会先复制并校验，再删除旧目录。</p>
       </div>
       <div class="page-actions">
         <span class="top-note"><span class="dot"></span> 自动保存</span>
@@ -99,7 +98,7 @@ function renderSettingsRoute() {
       <section class="panel settings-panel">
         <div class="settings-head"><span class="head-icon">${icon('gamepad', 16)}</span><div><h3>游戏设置</h3><p>语言、关闭行为与日志诊断</p></div></div>
         <div class="setting-row">
-          <div class="setting-info"><strong>游戏语言</strong><p>启动前写入实例的 options.txt，让游戏直接以中文显示。Minecraft 原生自带简体中文，不需要额外翻译文件。</p></div>
+          <div class="setting-info"><strong>游戏语言</strong></div>
           <div class="setting-control">
             <div class="select-wrap"><select id="game-language">
               <option value="zh_cn" ${(config.gameLanguage || 'zh_cn') === 'zh_cn' ? 'selected' : ''}>简体中文（推荐）</option>
@@ -110,7 +109,7 @@ function renderSettingsRoute() {
           </div>
         </div>
         <div class="setting-row">
-          <div class="setting-info"><strong>关闭窗口时</strong><p>控制点击关闭按钮或 Alt+F4 的行为；关闭弹窗中勾选“记住该选项”后会保存在这里。</p></div>
+          <div class="setting-info"><strong>关闭窗口时</strong></div>
           <div class="setting-control">
             <div class="select-wrap"><select id="close-action">
               <option value="ask" ${(config.closeAction || 'ask') === 'ask' ? 'selected' : ''}>每次询问</option>
@@ -188,7 +187,7 @@ function renderSettingsRoute() {
           </div>
         </div>
         <div class="setting-row">
-          <div class="setting-info"><strong>自动下载 Java</strong><p>从 Eclipse Adoptium 获取官方 Temurin JRE。</p></div>
+          <div class="setting-info"><strong>自动下载 Java</strong></div>
           <div class="setting-control">
             <div class="select-wrap"><select id="java-major">
               <option value="8">Java 8（旧版本）</option>
@@ -201,7 +200,7 @@ function renderSettingsRoute() {
       </section>
 
       <section class="panel settings-panel wide">
-        <div class="settings-head"><span class="head-icon">${icon('globe', 16)}</span><div><h3>下载与测速</h3><p>选择下载源，并按用途测试当前网络</p></div><button class="btn btn-primary btn-sm" data-action="speedtest-all" ${state.speedTesting ? 'disabled' : ''}>${state.speedTesting === 'all' ? '<span class="spinner"></span> 测速中' : `${icon('activity', 13)} 一键测速`}</button></div>
+        <div class="settings-head"><span class="head-icon">${icon('globe', 16)}</span><div><h3>下载与测速</h3></div><button class="btn btn-primary btn-sm" data-action="speedtest-all" ${state.speedTesting ? 'disabled' : ''}>${state.speedTesting === 'all' ? '<span class="spinner"></span> 测速中' : `${icon('activity', 13)} 一键测速`}</button></div>
         <div class="setting-row">
           <div class="setting-info"><strong>文件下载源</strong><p>自动模式会在启动/下载前测速；第三方镜像只缓存 Mojang 文件，仍会做 SHA-512/SHA-256/SHA-1 校验。</p></div>
           <div class="setting-control">
@@ -248,7 +247,10 @@ function renderSettingsRoute() {
       <section class="panel settings-panel wide">
         <div class="settings-head"><span class="head-icon">${icon('info', 16)}</span><div><h3>关于PMCS launcher</h3><p>一个独立、开源的 Minecraft Java 版启动器</p></div></div>
         <div class="setting-row">
-          <div class="setting-info"><strong>版本信息</strong><p class="about-version">PMCS launcher ${h(state.boot.app.version)} · Electron ${h(state.boot.app.electron)} · ${h(state.boot.app.platform)}/${h(state.boot.app.arch)}<br>游戏内容版权归 Mojang Studios 与 Microsoft 所有。本启动器不附带游戏本体，所有原版文件均从官方源或其镜像下载。</p></div>
+          <div class="setting-info"><strong>版权说明</strong><p>游戏内容版权归 Mojang Studios 与 Microsoft 所有。本启动器不附带游戏本体，所有原版文件均从官方源或其镜像下载。</p></div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info"><strong>版本信息</strong><p class="about-version">PMCS launcher ${h(state.boot.app.version)} · Electron ${h(state.boot.app.electron)} · ${h(state.boot.app.platform)}/${h(state.boot.app.arch)}</p></div>
           <div class="setting-control about-links">
             <button class="about-link" data-action="external" data-url="https://www.minecraft.net/zh-hans">${icon('globe', 13)} Minecraft 官网</button>
             <button class="about-link" data-action="external" data-url="https://www.minecraft.net/zh-hans/download">${icon('download', 13)} 官方下载</button>
