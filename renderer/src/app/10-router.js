@@ -57,6 +57,7 @@ async function init() {
     }
     maybeAutoScanResources();
     ensureVersions().catch(() => {});
+    setTimeout(() => checkForUpdates(false), 1400);
   } catch (err) {
     state.bootError = err.message || String(err);
     setSplashStatus('初始化失败');

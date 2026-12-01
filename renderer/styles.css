@@ -2316,3 +2316,7 @@ h1.page-title { font-size: 35px; letter-spacing: -.025em; }
 .task-center-copy strong { display: block; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .task-center-copy p { margin: 3px 0 0; color: var(--muted); font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .task-center-time { color: var(--muted-2); font-family: var(--font-mono); font-size: 10px; white-space: nowrap; }
+
+.update-btn { height: 28px; margin-right: 8px; padding: 0 10px; border: 1px solid rgba(240,198,106,.28); border-radius: 8px; background: rgba(240,198,106,.08); color: var(--amber); font-size: 11px; -webkit-app-region: no-drag; }
+.update-btn:hover { background: rgba(240,198,106,.15); }
+.update-notes { max-height: 380px; overflow-y: auto; color: var(--text-soft); font-size: 12px; line-height: 1.75; white-space: normal; }

@@ -44,6 +44,7 @@ function TitleBar() {
         <span className="titlebar-sep" />
         <span className="titlebar-sub">PMCS LAUNCHER</span>
       </div>
+      <button id="update-btn" className="update-btn" type="button" data-action="open-update" aria-label="发现新版本" hidden>新版本</button>
       <button id="task-center-btn" className="task-center-btn" type="button" data-action="open-task-center" aria-label="打开任务中心" hidden>
         <span className="task-center-dot" />
         <span>任务中心</span>

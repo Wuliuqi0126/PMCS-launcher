@@ -31,6 +31,7 @@ const { createShaderLoader } = require('./shader-loader');
 const { createModCleanup } = require('./mod-cleanup');
 const { createModpacks } = require('./modpacks');
 const { createPaths } = require('./paths');
+const { createUpdater } = require('./updater');
 const java = require('./java');
 const loaders = require('./loaders');
 const { probeSources, ensureFastestSource, getActiveSource, sourceLabel } = require('./http');
@@ -90,6 +91,7 @@ let shaderLoader = null;
 let modCleanup = null;
 let modpacks = null;
 let paths = null;
+let updater = null;
 let skins = null;
 let cacheManager = null;
 let guides = null;
@@ -331,6 +333,9 @@ function registerIpc() {
     await shell.openExternal(value);
     return true;
   });
+
+  ipcMain.handle('updater:check', (_event, options) => updater.check(options || {}));
+  ipcMain.handle('updater:open', () => updater.openRelease());
 
   ipcMain.handle('clipboard:write', (_event, text) => {
     clipboard.writeText(String(text == null ? '' : text));
@@ -731,6 +736,7 @@ app.whenReady().then(() => {
   modCleanup = createModCleanup({ store });
   modpacks = createModpacks({ store, installer, tasks });
   paths = createPaths({ store, launcher });
+  updater = createUpdater({ app, shell });
   offlineLan = createOfflineLan({ store, mods });
   saveShare = createSaveShare({
     app,

@@ -22,6 +22,7 @@ const state = {
   taskOrder: [],
   taskHistory: [],
   taskStackCollapsed: false,
+  update: { checking: false, data: null, error: '' },
   taskTimers: new Map(),
   launchBusy: new Set(),
   modCheckInstanceId: '',

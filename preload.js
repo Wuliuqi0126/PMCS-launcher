@@ -8,6 +8,8 @@ const INVOKE_CHANNELS = new Set([
   'paths:migrate',
   'app:openExternal',
   'clipboard:write',
+  'updater:check',
+  'updater:open',
   'app:openPath',
   'app:pickDirectory',
   'app:pickFile',

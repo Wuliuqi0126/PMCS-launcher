@@ -1,5 +1,49 @@
 // ==== ACTIONS / ROUTER GLUE ====
 
+function updateUpdateButton() {
+  const btn = $('#update-btn');
+  if (!btn) return;
+  const data = state.update.data;
+  btn.hidden = !data?.available;
+  btn.textContent = state.update.checking ? '检查更新…' : `新版本 ${data?.latest || ''}`;
+}
+
+async function checkForUpdates(manual = false) {
+  if (state.update.checking) return;
+  state.update.checking = true;
+  updateUpdateButton();
+  try {
+    const data = await api.invoke('updater:check', { force: manual });
+    state.update.data = data;
+    state.update.error = data.error || '';
+    updateUpdateButton();
+    if (manual && !data.available) toast('已经是最新版本', data.current, 'success');
+    if (manual && data.error) toast('检查更新失败', data.error, 'error');
+  } catch (err) {
+    state.update.error = cleanError(err);
+    if (manual) toast('检查更新失败', state.update.error, 'error');
+  } finally {
+    state.update.checking = false;
+    updateUpdateButton();
+  }
+}
+
+function openUpdateModal() {
+  const data = state.update.data;
+  if (!data?.available) {
+    checkForUpdates(true);
+    return;
+  }
+  openModal({
+    title: `发现新版本 ${data.latest}`,
+    subtitle: `当前版本 ${data.current}${data.publishedAt ? ` · ${formatDate(new Date(data.publishedAt).getTime(), true)}` : ''}`,
+    wide: true,
+    body: `<div class="update-notes">${h(data.notes || '打开 Release 页面查看更新内容。').replace(/\n/g, '<br>')}</div>`,
+    footer: `<button class="btn btn-secondary foot-left" data-action="check-updates">${icon('refresh', 13)} 重新检查</button><button class="btn btn-primary" data-action="update-open-release">${icon('external', 13)} 打开下载页</button>`,
+  });
+}
+
+
 async function runAction(action, el, event) {
   const id = el.dataset.id || '';
   try {
@@ -15,6 +59,16 @@ async function runAction(action, el, event) {
         break;
       case 'backup-active':
         await backupActiveInstance();
+        break;
+      case 'check-updates':
+        await checkForUpdates(true);
+        break;
+      case 'open-update':
+        openUpdateModal();
+        break;
+      case 'update-open-release':
+        await api.invoke('updater:open');
+        closeModal();
         break;
       case 'open-task-center':
         openTaskCenter();

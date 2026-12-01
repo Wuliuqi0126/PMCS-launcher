@@ -6,9 +6,17 @@
  */
 export const CHANGELOG = [
   {
+    version: '2.14.0',
+    title: '更新检查',
+    current: true,
+    items: [
+      '启动后自动检查 GitHub Releases 新版本。',
+      '标题栏显示新版本入口，可查看说明并打开下载页。',
+    ],
+  },
+  {
     version: '2.13.0',
     title: '视图层按路由拆分',
-    current: true,
     items: [
       'app.js 拆分为 10 个路由源文件，构建时合并。',
       'app.js 不再进入 Git，新增 build:app。',
