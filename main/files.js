@@ -13,6 +13,22 @@ const BIT_ARCH = process.arch === 'ia32' ? '32' : '64';
 const ASSET_URL = 'https://resources.download.minecraft.net';
 const DOWNLOAD_THREADS = 64;
 const ASSET_THREADS = 64;
+const MAVEN_MIRRORS = [
+  'https://mirrors.cloud.tencent.com/nexus/repository/maven-public',
+  'https://maven.aliyun.com/repository/public',
+  'https://repo.huaweicloud.com/repository/maven',
+];
+const SPECIAL_MAVEN = /^\/(com\/mojang|net\/minecraftforge|net\/fabricmc|net\/neoforged|org\/quiltmc|net\/liteloader)\//;
+
+function libraryCandidates(rawUrl) {
+  try {
+    const url = new URL(rawUrl);
+    if (url.hostname.toLowerCase() !== 'libraries.minecraft.net' || SPECIAL_MAVEN.test(url.pathname)) return [rawUrl];
+    return [...MAVEN_MIRRORS.map((base) => `${base}${url.pathname}`), rawUrl];
+  } catch (_) {
+    return [rawUrl];
+  }
+}
 
 function featureSet() {
   return {
@@ -136,8 +152,9 @@ async function ensureLibraries(store, merged, task) {
     const destination = path.join(store.gameDir, 'libraries', art.path);
     try {
       if (!(await verifyFile(destination, { size: art.size, sha1: art.sha1 }))) {
-        await downloadFile(art.url, destination, {
+        await downloadFile(libraryCandidates(art.url), destination, {
           size: art.size,
+          kind: 'libraries',
           sha1: art.sha1,
           retries: 2,
           onProgress: (p) => {
@@ -178,6 +195,7 @@ async function downloadAssetIndex(store, merged, task) {
   if (!(await verifyFile(file, { size: index.size, sha1: index.sha1 }))) {
     if (task) task.update({ stage: '获取资源索引', percent: 2, detail: index.id });
     await downloadFile(index.url, file, {
+      kind: 'meta',
       size: index.size,
       sha1: index.sha1,
       retries: 2,
@@ -218,6 +236,7 @@ async function ensureAssets(store, merged, task, instanceDir = '') {
     try {
       if (!(await verifyFile(dest, { size: meta.size }))) {
         await downloadFile(`${ASSET_URL}/${prefix}/${meta.hash}`, dest, {
+          kind: 'assets',
           size: meta.size,
           retries: 2,
           timeout: 60000,
@@ -281,7 +300,8 @@ async function ensureNatives(store, merged, task) {
     const destination = path.join(store.gameDir, 'libraries', ant.path);
     if (!(await verifyFile(destination, { size: ant.size, sha1: ant.sha1 }))) {
       if (task) task.update({ stage: '下载系统依赖', percent: 96, detail: path.basename(destination) });
-      await downloadFile(ant.url, destination, {
+      await downloadFile(libraryCandidates(ant.url), destination, {
+        kind: 'libraries',
         size: ant.size,
         sha1: ant.sha1,
         retries: 2,
@@ -318,6 +338,7 @@ async function ensureLoggingConfig(store, merged, task) {
   if (!(await verifyFile(file, { size: client.file.size, sha1: client.file.sha1 }))) {
     if (task) task.update({ stage: '获取日志配置', percent: 92, detail: client.file.id || '' });
     await downloadFile(client.file.url, file, {
+      kind: 'meta',
       size: client.file.size,
       sha1: client.file.sha1,
       retries: 2,

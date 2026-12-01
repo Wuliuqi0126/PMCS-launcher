@@ -264,7 +264,7 @@ async function testDownloadSources() {
     } else {
       const names = { official: 'Mojang 官方', bmclapi: 'BMCLAPI 镜像', fmm: 'FastMinecraftMirror' };
       const label = names[result.recommended] || 'Mojang 官方';
-      toast('下载源测速完成', `建议使用 ${label} · 官方 ${sourceSpeedText(sources.official)} / BMCLAPI ${sourceSpeedText(sources.bmclapi)} / FMM ${sourceSpeedText(sources.fmm)}`, 'info', 9000);
+      toast('下载源测速完成', `建议使用 ${label} · 官方 ${sourceSpeedText(sources.official)} / BMCLAPI ${sourceSpeedText(sources.bmclapi)}`, 'info', 9000);
     }
   } catch (err) {
     state.sourceTest = { error: err.message || String(err) };

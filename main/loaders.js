@@ -195,6 +195,7 @@ async function downloadNeoForgeInstaller(store, gameVersion, loaderVersion, task
   const urls = [`${NEOFORGE_MIRROR}/${loaderVersion}/${fileName}`, `${NEOFORGE_MAVEN}/${loaderVersion}/${fileName}`];
   if (task) task.update({ stage: '下载 NeoForge 安装程序', percent: 50, detail: `NeoForge ${loaderVersion}` });
   await downloadFile(urls, destination, {
+    kind: 'libraries',
     retries: 2,
     timeout: 180000,
     onProgress: (p) => {
@@ -285,6 +286,7 @@ async function downloadForgeInstaller(store, gameVersion, loaderVersion, task) {
   const url = `${FORGE_MAVEN}/net/minecraftforge/forge/${full}/${fileName}`;
   if (task) task.update({ stage: '下载 Forge 安装程序', percent: 50, detail: `Forge ${loaderVersion}` });
   await downloadFile(url, destination, {
+    kind: 'libraries',
     retries: 2,
     timeout: 120000,
     onProgress: (p) => {

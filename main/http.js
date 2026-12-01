@@ -8,7 +8,7 @@ const zlib = require('zlib');
 const crypto = require('crypto');
 const { ensureDir, hashFileAlgorithms, verifyFile, wait } = require('./util');
 
-const USER_AGENT = 'PMCSLauncher/2.16.0 (Minecraft launcher; +https://www.minecraft.net/)';
+const USER_AGENT = 'PMCSLauncher/2.17.0 (Minecraft launcher; +https://www.minecraft.net/)';
 const agents = {
   https: new https.Agent({ keepAlive: true, maxSockets: 512 }),
   http: new http.Agent({ keepAlive: true, maxSockets: 512 }),
@@ -50,7 +50,8 @@ const SOURCE_DEFS = {
     },
   },
 };
-const SOURCE_IDS = ['official', 'bmclapi', 'fmm'];
+const SOURCE_IDS = ['official', 'bmclapi'];
+const MANUAL_SOURCE_IDS = ['official', 'bmclapi', 'fmm'];
 const TEST_HASH = '868c7a7c4d9358d631fa2f9abfc6bbf05d88292d';
 const TEST_ASSET_PATH = `${TEST_HASH.slice(0, 2)}/${TEST_HASH}`;
 const AUTO_PROBE_TTL = 2 * 60 * 1000;
@@ -59,14 +60,14 @@ const SEGMENT_MAX = 32;
 
 let downloadSource = 'official';
 let activeSource = 'official';
-let sourceRanking = [];
-let sourceRankingAt = 0;
-let probePromise = null;
+let sourceRankings = { meta: [], assets: [], libraries: [] };
+let sourceRankingAt = { meta: 0, assets: 0, libraries: 0 };
+let probePromises = { meta: null, assets: null, libraries: null };
 
 function setDownloadSource(source) {
   if (source === 'auto') {
     downloadSource = 'auto';
-    activeSource = sourceRanking[0]?.source || 'official';
+    activeSource = sourceRankings.meta[0]?.source || 'official';
     return;
   }
   if (SOURCE_DEFS[source]) {
@@ -75,7 +76,7 @@ function setDownloadSource(source) {
     return;
   }
   downloadSource = 'auto';
-  activeSource = sourceRanking[0]?.source || 'official';
+  activeSource = sourceRankings.meta[0]?.source || 'official';
 }
 
 function getDownloadSource() {
@@ -114,6 +115,11 @@ function mirrorUrl(rawUrl, sourceOverride) {
     }
     if (!def.host) return rawUrl;
     if (host === def.host) return rawUrl;
+    if ((host === 'maven.fabricmc.net' || host === 'maven.neoforged.net' || host === 'maven.minecraftforge.net') && source === 'bmclapi') {
+      url.hostname = def.host;
+      url.pathname = `/maven${url.pathname}`;
+      return url.toString();
+    }
     if (host === 'libraries.minecraft.net') {
       url.hostname = def.host;
       url.pathname = `/maven${url.pathname}`;
@@ -141,49 +147,76 @@ function testAssetUrl(source) {
   return `${SOURCE_DEFS[source]?.assetBase || SOURCE_DEFS.official.assetBase}/${TEST_ASSET_PATH}`;
 }
 
+function testLibraryUrl(source) {
+  const path = '/com/google/code/gson/gson/2.10.1/gson-2.10.1.jar';
+  const def = SOURCE_DEFS[source];
+  if (source === 'bmclapi') return `${def.host ? `https://${def.host}` : ''}/maven${path}`;
+  if (source === 'official') return `https://libraries.minecraft.net${path}`;
+  return `https://libraries.minecraft.net${path}`;
+}
+
+function testUrls(source) {
+  const def = SOURCE_DEFS[source];
+  return {
+    meta: def.manifest,
+    assets: testAssetUrl(source),
+    libraries: testLibraryUrl(source),
+  };
+}
+
 async function probeSources(options = {}) {
   const maxBytes = Math.max(256 * 1024, Number(options.maxBytes) || 512 * 1024);
   const timeout = Math.max(3000, Number(options.timeout) || 6000);
+  const kinds = ['meta', 'assets', 'libraries'];
   const results = {};
-  const ranking = [];
-  // Probe in parallel so one unreachable mirror cannot delay the whole source decision.
-  const measured = await Promise.all(SOURCE_IDS.map(async (source) => {
-    const result = await measureDownload(testAssetUrl(source), { maxBytes, timeout });
-    return { source, result };
+  const rankings = { meta: [], assets: [], libraries: [] };
+  await Promise.all(SOURCE_IDS.map(async (source) => {
+    const byKind = {};
+    const urls = testUrls(source);
+    await Promise.all(kinds.map(async (kind) => {
+      const result = await measureDownload(urls[kind], { maxBytes: kind === 'meta' ? 128 * 1024 : maxBytes, timeout });
+      byKind[kind] = result;
+      if (result.bytes > 16 * 1024 && result.bytesPerSecond > 0) {
+        const latency = Number(result.firstByteMs) || 5000;
+        rankings[kind].push({
+          source,
+          bytesPerSecond: result.bytesPerSecond,
+          bytes: result.bytes,
+          latencyMs: latency,
+          score: result.bytesPerSecond / (1 + Math.min(latency, 4000) / 8000),
+        });
+      }
+    }));
+    results[source] = { ...byKind.meta, byKind };
   }));
-  for (const item of measured) {
-    results[item.source] = item.result;
-    if (item.result.bytes > 64 * 1024 && item.result.bytesPerSecond > 0) {
-      const latency = Number(item.result.firstByteMs) || 5000;
-      const score = item.result.bytesPerSecond / (1 + Math.min(latency, 4000) / 8000);
-      ranking.push({ source: item.source, bytesPerSecond: item.result.bytesPerSecond, bytes: item.result.bytes, latencyMs: latency, score });
-    }
-  }
-  ranking.sort((a, b) => b.score - a.score || b.bytesPerSecond - a.bytesPerSecond);
-  sourceRanking = ranking;
-  sourceRankingAt = Date.now();
-  if (downloadSource === 'auto') activeSource = ranking[0]?.source || 'official';
+  results.fmm = { ok: false, error: '已从自动测速移除，可在下载源中手动选择' };
+  for (const kind of kinds) rankings[kind].sort((a, b) => b.score - a.score || b.bytesPerSecond - a.bytesPerSecond);
+  sourceRankings = rankings;
+  sourceRankingAt = { meta: Date.now(), assets: Date.now(), libraries: Date.now() };
+  if (downloadSource === 'auto') activeSource = rankings.meta[0]?.source || 'official';
   return {
     sources: results,
-    ranking,
-    recommended: ranking[0]?.source || 'official',
+    rankings,
+    ranking: rankings.meta,
+    recommended: rankings.meta[0]?.source || 'official',
     active: getActiveSource(),
-    testedAt: sourceRankingAt,
+    testedAt: sourceRankingAt.meta,
   };
 }
 
 async function ensureFastestSource(options = {}) {
   if (downloadSource !== 'auto') return getActiveSource();
-  const age = Date.now() - sourceRankingAt;
-  if (!options.force && sourceRankingAt && age < AUTO_PROBE_TTL) return getActiveSource();
-  if (probePromise) {
-    await probePromise;
+  const kind = ['meta', 'assets', 'libraries'].includes(options.kind) ? options.kind : 'meta';
+  const age = Date.now() - (sourceRankingAt[kind] || 0);
+  if (!options.force && sourceRankingAt[kind] && age < AUTO_PROBE_TTL) return getActiveSource();
+  if (probePromises[kind]) {
+    await probePromises[kind];
     return getActiveSource();
   }
-  probePromise = probeSources(options)
+  probePromises[kind] = probeSources(options)
     .catch(() => null)
-    .finally(() => { probePromise = null; });
-  await probePromise;
+    .finally(() => { probePromises[kind] = null; });
+  await probePromises[kind];
   return getActiveSource();
 }
 
@@ -489,13 +522,15 @@ async function downloadSegmented(urls, destination, options) {
 }
 
 async function downloadFile(urls, destination, options = {}) {
+  const kind = ['meta', 'assets', 'libraries'].includes(options.kind) ? options.kind : 'meta';
   if (downloadSource === 'auto' && !options.skipSourceProbe) {
-    try { await ensureFastestSource(); } catch (_) { /* fall back to official */ }
+    try { await ensureFastestSource({ ...options, kind }); } catch (_) { /* fall back to official */ }
   }
   const rawCandidates = pickUrl(urls).filter(Boolean);
+  const ranking = sourceRankings[kind] || [];
   const sourceOrder = downloadSource === 'auto'
-    ? [...new Set([getActiveSource(), ...sourceRanking.map((item) => item.source), ...SOURCE_IDS])]
-    : [getActiveSource()];
+    ? [...new Set([ranking[0]?.source, getActiveSource(), ...ranking.map((item) => item.source), ...SOURCE_IDS].filter(Boolean))]
+    : [getActiveSource(), ...(downloadSource === 'fmm' ? [] : [])];
   const candidates = [];
   for (const raw of rawCandidates) {
     for (const source of sourceOrder) {
@@ -521,7 +556,7 @@ async function downloadFile(urls, destination, options = {}) {
     try {
       const segmentCandidates = candidates.slice(
         0,
-        Math.max(2, Math.min(candidates.length, sourceRanking.length || 2)),
+        Math.max(2, Math.min(candidates.length, ranking.length || 2)),
       );
       const segmented = await downloadSegmented(segmentCandidates, temp, {
         size: Number(size),

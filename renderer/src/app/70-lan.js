@@ -699,7 +699,7 @@ async function copyLanText(text) {
 
 function sourceTestSummary() {
   const test = state.sourceTest;
-  if (!test) return '自动模式会并行测试官方、BMCLAPI、FastMinecraftMirror 三个下载源，选择最快的源，约需 6–12 秒。';
+  if (!test) return '自动模式会并行测试官方和 BMCLAPI，并按 meta / assets / libraries 分别选择最快的源。';
   if (test.loading) return '正在测试下载速度，请稍候…';
   if (test.error) return `测速失败：${test.error}`;
   const sources = test.sources || test;
