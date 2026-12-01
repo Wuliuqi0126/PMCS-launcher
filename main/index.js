@@ -3,7 +3,7 @@
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
-const { app, BrowserWindow, ipcMain, shell, dialog, Menu, Tray, nativeImage, nativeTheme } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, dialog, Menu, Tray, nativeImage, nativeTheme, clipboard } = require('electron');
 const { Store } = require('./store');
 const { Accounts } = require('./accounts');
 const { TaskManager } = require('./tasks');
@@ -181,9 +181,9 @@ function createWindow() {
       preload: path.join(__dirname, '..', 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false,
+      sandbox: true,
       spellcheck: false,
-      devTools: true,
+      devTools: process.argv.includes('--dev'),
     },
   });
   Menu.setApplicationMenu(null);
@@ -236,7 +236,7 @@ function createWindow() {
       } catch (_) {
         closePromptOpen = false;
       }
-    }, 8000);
+    }, 1500);
   });
   mainWindow.on('maximize', () => broadcast('window:maximized', true));
   mainWindow.on('unmaximize', () => broadcast('window:maximized', false));
@@ -329,6 +329,11 @@ function registerIpc() {
     const value = String(url || '');
     if (!/^https?:\/\//i.test(value)) throw new Error('只允许打开 HTTP(S) 链接');
     await shell.openExternal(value);
+    return true;
+  });
+
+  ipcMain.handle('clipboard:write', (_event, text) => {
+    clipboard.writeText(String(text == null ? '' : text));
     return true;
   });
 

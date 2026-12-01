@@ -6,9 +6,19 @@
  */
 export const CHANGELOG = [
   {
+    version: '2.11.2',
+    title: '安全加固与可读性',
+    current: true,
+    items: [
+      '生产构建关闭 DevTools，并开启渲染进程沙箱。',
+      '剪贴板改为主进程 IPC，构建产物不再进入 Git。',
+      '辅助文字整体放大，弱化色对比度提升。',
+      '设置页描述列加宽，增加键盘焦点描边。',
+    ],
+  },
+  {
     version: '2.11.1',
     title: '界面视觉优化',
-    current: true,
     items: [
       '全局环境光、侧边栏激活态和背景层次优化。',
       '首页 Hero、统计胶囊、实例卡片和快捷入口重新打磨。',

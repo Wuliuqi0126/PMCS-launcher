@@ -26,6 +26,7 @@ coverage/
 
 # ---------- 构建 / 发布产物 ----------
 dist/
+renderer/react-bundle.js
 out/
 release/
 build/

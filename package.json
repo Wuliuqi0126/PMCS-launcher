@@ -1,6 +1,6 @@
 {
   "name": "pmcs-launcher",
-  "version": "2.11.1",
+  "version": "2.11.2",
   "description": "PMCS launcher - 我的世界 Java 版启动器，支持官方版本、局域网联机、Fabric/Forge 与 Modrinth 模组",
   "main": "main/index.js",
   "author": "PMCS Launcher",
@@ -11,7 +11,7 @@
     "shot": "npm run build:renderer && electron . --screenshot",
     "dist": "npm run build:renderer && electron-builder --win nsis",
     "dist:dir": "npm run build:renderer && electron-builder --win dir",
-    "test:ui": "node scripts/ui-mock-test.js",
+    "test:ui": "npm run build:renderer && node scripts/ui-mock-test.js",
     "build:renderer": "node scripts/build-renderer.js"
   },
   "dependencies": {
@@ -69,7 +69,7 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "PMCS launcher",
-      "uninstallDisplayName": "PMCS launcher 2.11.1",
+      "uninstallDisplayName": "PMCS launcher 2.11.2",
       "installerIcon": "assets/icon.ico",
       "uninstallerIcon": "assets/icon.ico",
       "installerHeaderIcon": "assets/icon.ico",

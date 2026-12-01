@@ -1,12 +1,13 @@
 'use strict';
 
-const { contextBridge, ipcRenderer, clipboard } = require('electron');
+const { contextBridge, ipcRenderer } = require('electron');
 
 const INVOKE_CHANNELS = new Set([
   'app:bootstrap',
   'system:memory',
   'paths:migrate',
   'app:openExternal',
+  'clipboard:write',
   'app:openPath',
   'app:pickDirectory',
   'app:pickFile',
@@ -150,8 +151,7 @@ contextBridge.exposeInMainWorld('oasis', {
     return () => ipcRenderer.removeListener(channel, wrapped);
   },
   writeClipboard(text) {
-    clipboard.writeText(String(text == null ? '' : text));
-    return true;
+    return ipcRenderer.invoke('clipboard:write', String(text == null ? '' : text));
   },
   window: {
     minimize: () => ipcRenderer.invoke('window:minimize'),
