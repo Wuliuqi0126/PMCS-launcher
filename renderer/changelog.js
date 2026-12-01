@@ -6,9 +6,17 @@
  */
 export const CHANGELOG = [
   {
+    version: '2.20.0',
+    title: '下载卡片与实际源',
+    current: true,
+    items: [
+      '下载卡片加宽并分栏显示速度、大小和剩余时间。',
+      '设置页显示当前实际采用的下载源。',
+    ],
+  },
+  {
     version: '2.19.1',
     title: '设置文案精简',
-    current: true,
     items: [
       '删除设置页多余说明文字。',
       '版权说明在关于页面独立展示。',

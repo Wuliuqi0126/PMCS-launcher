@@ -35,7 +35,7 @@ const { createUpdater } = require('./updater');
 const speedTest = require('./speedtest');
 const java = require('./java');
 const loaders = require('./loaders');
-const { probeSources, ensureFastestSource, getActiveSource, sourceLabel } = require('./http');
+const { probeSources, ensureFastestSource, getActiveSource, sourceLabel, sourceStatus } = require('./http');
 const { ensureDir, isPathInside, readJson } = require('./util');
 
 app.setName('PMCS launcher');
@@ -423,6 +423,7 @@ function registerIpc() {
     return { ...result, bootstrap: buildBootstrap() };
   });
 
+  ipcMain.handle('sources:status', () => sourceStatus());
   ipcMain.handle('sources:test', async () => {
     const result = await probeSources({ maxBytes: 2 * 1024 * 1024, timeout: 12000 });
     return {

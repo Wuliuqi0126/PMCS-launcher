@@ -21,6 +21,7 @@ const INVOKE_CHANNELS = new Set([
   'app:closeAction',
   'window:isMaximized',
   'config:update',
+  'sources:status',
   'sources:test',
   'versions:list',
   'versions:detail',

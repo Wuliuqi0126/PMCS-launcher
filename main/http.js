@@ -8,7 +8,7 @@ const zlib = require('zlib');
 const crypto = require('crypto');
 const { ensureDir, hashFileAlgorithms, verifyFile, wait } = require('./util');
 
-const USER_AGENT = 'PMCSLauncher/2.19.1 (Minecraft launcher; +https://www.minecraft.net/)';
+const USER_AGENT = 'PMCSLauncher/2.20.0 (Minecraft launcher; +https://www.minecraft.net/)';
 const agents = {
   https: new https.Agent({ keepAlive: true, maxSockets: 512 }),
   http: new http.Agent({ keepAlive: true, maxSockets: 512 }),
@@ -796,12 +796,29 @@ function measureDownload(url, options = {}) {
   });
 }
 
+function sourceStatus() {
+  const active = getActiveSource();
+  const kinds = {};
+  for (const kind of ['meta', 'assets', 'libraries']) {
+    const top = sourceRankings[kind]?.[0];
+    kinds[kind] = { source: top?.source || active, bytesPerSecond: Math.round(top?.bytesPerSecond || 0), tested: Boolean(top) };
+  }
+  return {
+    mode: downloadSource,
+    active,
+    label: sourceLabel(active),
+    kinds,
+    testedAt: sourceRankingAt.meta || 0,
+  };
+}
+
 module.exports = {
   USER_AGENT,
   setDownloadSource,
   getDownloadSource,
   getActiveSource,
   sourceLabel,
+  sourceStatus,
   manifestUrlForSource,
   mirrorUrl,
   probeSources,

@@ -105,7 +105,7 @@ function mockPayload() {
     source: index % 2 ? 'curseforge' : 'modrinth',
   }));
   return {
-    app: { version: '2.19.1', name: 'PMCS launcher', platform: 'win32', arch: 'x64', electron: '45.0.0' },
+    app: { version: '2.20.0', name: 'PMCS launcher', platform: 'win32', arch: 'x64', electron: '45.0.0' },
     config: {
       gameDir: 'C:\\Users\\zhang\\AppData\\Roaming\\.oasis',
       memoryMb: 6144,
@@ -115,7 +115,7 @@ function mockPayload() {
       closeOnLaunch: false,
       showGameLog: true,
       msClientId: '',
-      announcementSeenVersion: '2.19.1',
+      announcementSeenVersion: '2.20.0',
     },
     sourceActive: 'fmm',
     sourceLabel: 'FastMinecraftMirror',
@@ -327,6 +327,11 @@ async function main() {
           };
           case 'lan:join': return true;
           case 'config:update': return { config: { ...mock.config, ...(args[0] || {}) }, gameDirChanged: false, bootstrap: bootMock };
+          case 'sources:status': return {
+            mode: 'auto', active: 'bmclapi', label: 'BMCLAPI 镜像',
+            kinds: { meta: { source: 'bmclapi' }, assets: { source: 'official' }, libraries: { source: 'bmclapi' } },
+            testedAt: Date.now(),
+          };
           case 'sources:test': return {
             sources: {
               official: { ok: true, bytes: 1572864, elapsedMs: 6120, firstByteMs: 980, bytesPerSecond: 257000, timedOut: false },

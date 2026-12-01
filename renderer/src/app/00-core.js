@@ -137,6 +137,7 @@ const state = {
   sourceTest: null,
   speedTests: { game: null, mods: null, shaders: null, java: null },
   speedTesting: '',
+  sourceStatus: null,
   lan: {
     rooms: [],
     scanning: false,
@@ -959,7 +960,7 @@ function patchTaskCard(el, task) {
     if (running && speed > 0) stats.push(formatSpeed(speed));
     if (total > 0 && downloaded > 0) stats.push(`${formatBytesCompact(downloaded)} / ${formatBytesCompact(total)}`);
     if (running && speed > 0 && eta > 0) stats.push(`剩余 ${formatEta(eta)}`);
-    setText(statsEl, stats.join(' · '));
+    statsEl.innerHTML = stats.map((item) => `<span>${h(item)}</span>`).join('');
     statsEl.hidden = !stats.length || !running;
   }
 
