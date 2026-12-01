@@ -44,6 +44,11 @@ function TitleBar() {
         <span className="titlebar-sep" />
         <span className="titlebar-sub">PMCS LAUNCHER</span>
       </div>
+      <button id="task-center-btn" className="task-center-btn" type="button" data-action="open-task-center" aria-label="打开任务中心" hidden>
+        <span className="task-center-dot" />
+        <span>任务中心</span>
+        <span id="task-center-count" className="task-center-count">0</span>
+      </button>
       <div className="window-controls">
         <button className="window-btn" id="win-min" title="最小化" aria-label="最小化">
           <svg width="12" height="12" viewBox="0 0 12 12"><line x1="2" y1="6" x2="10" y2="6" stroke="currentColor" strokeWidth="1.2" /></svg>

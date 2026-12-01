@@ -105,7 +105,7 @@ function mockPayload() {
     source: index % 2 ? 'curseforge' : 'modrinth',
   }));
   return {
-    app: { version: '2.11.3', name: 'PMCS launcher', platform: 'win32', arch: 'x64', electron: '45.0.0' },
+    app: { version: '2.12.0', name: 'PMCS launcher', platform: 'win32', arch: 'x64', electron: '45.0.0' },
     config: {
       gameDir: 'C:\\Users\\zhang\\AppData\\Roaming\\.oasis',
       memoryMb: 6144,
@@ -115,7 +115,7 @@ function mockPayload() {
       closeOnLaunch: false,
       showGameLog: true,
       msClientId: '',
-      announcementSeenVersion: '2.11.3',
+      announcementSeenVersion: '2.12.0',
     },
     sourceActive: 'fmm',
     sourceLabel: 'FastMinecraftMirror',
@@ -611,6 +611,11 @@ async function main() {
   });
   console.log('TASK CHECK', JSON.stringify(taskCheck));
   await page.screenshot({ path: path.join(OUT, 'task-multi.png') });
+  await page.click('#task-center-btn');
+  await page.waitForSelector('.task-center-list');
+  await new Promise((r) => setTimeout(r, 350));
+  await page.screenshot({ path: path.join(OUT, 'task-center.png') });
+  await page.keyboard.press('Escape');
   await page.evaluate(() => {
     document.querySelectorAll('[data-task-close]').forEach((button) => button.click());
   });

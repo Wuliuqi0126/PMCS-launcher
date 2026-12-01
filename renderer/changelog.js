@@ -6,9 +6,17 @@
  */
 export const CHANGELOG = [
   {
+    version: '2.12.0',
+    title: '任务中心',
+    current: true,
+    items: [
+      '标题栏新增任务中心，汇总进行中和最近任务。',
+      '支持收起右下角任务卡片，任务继续在后台执行。',
+    ],
+  },
+  {
     version: '2.11.3',
     title: '质量门禁与单元测试',
-    current: true,
     items: [
       '新增 ESLint 配置和 npm run lint。',
       '新增 13 个 node:test 单元测试。',

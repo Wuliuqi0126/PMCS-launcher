@@ -20,6 +20,8 @@ const state = {
   running: new Map(),
   tasks: new Map(),
   taskOrder: [],
+  taskHistory: [],
+  taskStackCollapsed: false,
   taskTimers: new Map(),
   launchBusy: new Set(),
   modCheckInstanceId: '',
@@ -993,11 +995,13 @@ function removeTask(id) {
   const root = $('#task-root');
   const el = root?.querySelector(`[data-task-id="${CSS.escape(id)}"]`);
   if (el) el.remove();
+  updateTaskCenter();
 }
 
 function renderTasks() {
   const root = $('#task-root');
   if (!root) return;
+  root.classList.toggle('collapsed', state.taskStackCollapsed);
   const order = state.taskOrder.filter((id) => state.tasks.has(id));
   const alive = new Set(order);
   for (const el of [...root.children]) {
@@ -1020,13 +1024,63 @@ function renderTasks() {
   if (appended && (wasAtBottom || root.scrollHeight <= root.clientHeight + 8)) {
     root.scrollTop = root.scrollHeight;
   }
+  updateTaskCenter();
+}
+
+function taskCenterStatus(task) {
+  if (task.status === 'paused') return { label: '已暂停', cls: 'amber' };
+  if (task.status === 'cancelled') return { label: '已停止', cls: 'muted' };
+  if (task.status === 'error') return { label: '失败', cls: 'red' };
+  if (task.status === 'success') return { label: '完成', cls: 'green' };
+  return { label: `${Math.round(Number(task.percent) || 0)}%`, cls: 'blue' };
+}
+
+function updateTaskCenter() {
+  const btn = $('#task-center-btn');
+  if (!btn) return;
+  const active = state.tasks.size;
+  const recent = state.taskHistory.filter((item) => !state.tasks.has(item.id)).length;
+  const total = active + recent;
+  btn.hidden = total === 0;
+  const count = $('#task-center-count');
+  if (count) count.textContent = active || total;
+  btn.classList.toggle('active', active > 0);
+}
+
+function openTaskCenter() {
+  const active = [...state.tasks.values()];
+  const recent = state.taskHistory.filter((item) => !state.tasks.has(item.id)).slice(0, 12);
+  if (!active.length && !recent.length) return toast('暂无任务', '下载、安装或资源操作会显示在这里', 'info');
+  const row = (task, isRecent) => {
+    const status = taskCenterStatus(task);
+    return `<div class="task-center-row ${isRecent ? 'recent' : ''}">
+      <span class="task-center-state ${status.cls}">${status.label}</span>
+      <div class="task-center-copy"><strong>${h(task.title || '任务')}</strong><p>${h(task.stage || task.error || '处理完成')}</p></div>
+      <span class="task-center-time">${h(isRecent ? formatDate(task.finishedAt || Date.now(), true) : formatDate(task.startedAt || Date.now(), true))}</span>
+    </div>`;
+  };
+  openModal({
+    title: '任务中心',
+    subtitle: `${active.length} 个进行中 · ${recent.length} 条最近记录`,
+    wide: true,
+    body: `<div class="task-center-list">
+      ${active.length ? `<div class="task-center-group"><h3>进行中</h3>${active.map((task) => row(task, false)).join('')}</div>` : ''}
+      ${recent.length ? `<div class="task-center-group"><h3>最近完成</h3>${recent.map((task) => row(task, true)).join('')}</div>` : ''}
+    </div>`,
+    footer: `<button class="btn btn-ghost foot-left" data-action="toggle-task-stack">${state.taskStackCollapsed ? '展开卡片' : '收起卡片'}</button><button class="btn btn-ghost" data-action="scan-close-modal">关闭</button>`,
+  });
 }
 
 function upsertTask(task) {
   if (!task?.id) return;
-  const isNew = !state.tasks.has(task.id);
+  const previous = state.tasks.get(task.id);
+  const isNew = !previous;
   state.tasks.set(task.id, task);
   if (isNew) state.taskOrder.push(task.id);
+  const terminal = ['success', 'error', 'cancelled'].includes(task.status);
+  if (terminal && previous?.status !== task.status) {
+    state.taskHistory = [{ ...task, finishedAt: Date.now() }, ...state.taskHistory.filter((item) => item.id !== task.id)].slice(0, 30);
+  }
   if (task.status === 'success' && !state.taskTimers.has(task.id)) {
     const timer = setTimeout(() => {
       const el = document.querySelector(`[data-task-id="${CSS.escape(task.id)}"]`);
@@ -1044,6 +1098,7 @@ function upsertTask(task) {
     toast(task.title || '任务失败', task.error || task.stage || '请查看日志后重试', 'error', 8000);
   }
   renderTasks();
+  updateTaskCenter();
 }
 
 function openModal({ title, subtitle = '', body = '', footer = '', wide = false, onMount, onClose, closable = true }) {
@@ -7035,6 +7090,14 @@ async function runAction(action, el, event) {
         break;
       case 'backup-active':
         await backupActiveInstance();
+        break;
+      case 'open-task-center':
+        openTaskCenter();
+        break;
+      case 'toggle-task-stack':
+        state.taskStackCollapsed = !state.taskStackCollapsed;
+        renderTasks();
+        openTaskCenter();
         break;
       case 'open-sponsor':
         openSponsorModal();
