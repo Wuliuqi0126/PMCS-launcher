@@ -8,7 +8,7 @@ const zlib = require('zlib');
 const crypto = require('crypto');
 const { ensureDir, hashFileAlgorithms, verifyFile, wait } = require('./util');
 
-const USER_AGENT = 'PMCSLauncher/2.15.4 (Minecraft launcher; +https://www.minecraft.net/)';
+const USER_AGENT = 'PMCSLauncher/2.15.5 (Minecraft launcher; +https://www.minecraft.net/)';
 const agents = {
   https: new https.Agent({ keepAlive: true, maxSockets: 512 }),
   http: new http.Agent({ keepAlive: true, maxSockets: 512 }),
@@ -55,7 +55,7 @@ const TEST_HASH = '868c7a7c4d9358d631fa2f9abfc6bbf05d88292d';
 const TEST_ASSET_PATH = `${TEST_HASH.slice(0, 2)}/${TEST_HASH}`;
 const AUTO_PROBE_TTL = 2 * 60 * 1000;
 const SEGMENT_THRESHOLD = 4 * 1024 * 1024;
-const SEGMENT_MAX = 64;
+const SEGMENT_MAX = 32;
 
 let downloadSource = 'official';
 let activeSource = 'official';
