@@ -6,9 +6,18 @@
  */
 export const CHANGELOG = [
   {
+    version: '2.15.0',
+    title: '公告栏重构与可访问性',
+    current: true,
+    items: [
+      '公告栏分为更新公告和其他，更新公告再分内容更新与功能更新。',
+      '修复首页对比度、点击热区和键盘焦点描边。',
+      '统一全局字号阶梯，所有文字不低于 12px。',
+    ],
+  },
+  {
     version: '2.14.0',
     title: '更新检查',
-    current: true,
     items: [
       '启动后自动检查 GitHub Releases 新版本。',
       '标题栏显示新版本入口，可查看说明并打开下载页。',
