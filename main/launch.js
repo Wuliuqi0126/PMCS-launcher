@@ -338,6 +338,7 @@ function createLauncher({ app, store, tasks, mojang, java, accounts, onChange, o
 
   function startLogTail(record) {
     let offset = 0;
+    const readBuffer = Buffer.allocUnsafe(256 * 1024);
     const interval = setInterval(() => {
       readNew();
     }, 350);
@@ -346,11 +347,10 @@ function createLauncher({ app, store, tasks, mojang, java, accounts, onChange, o
       try { size = fs.statSync(record.logFile).size; } catch (_) { return; }
       if (size <= offset) return;
       const length = Math.min(size - offset, 256 * 1024);
-      const buffer = Buffer.alloc(length);
       let fd;
       try {
         fd = fs.openSync(record.logFile, 'r');
-        fs.readSync(fd, buffer, 0, length, offset);
+        fs.readSync(fd, readBuffer, 0, length, offset);
       } catch (_) {
         return;
       } finally {
@@ -359,7 +359,7 @@ function createLauncher({ app, store, tasks, mojang, java, accounts, onChange, o
         }
       }
       offset += length;
-      const text = buffer.toString('utf8');
+      const text = readBuffer.toString('utf8', 0, length);
       const lines = text.split(/\r?\n/).filter((line) => line.length);
       if (lines.length) emitLog(record.instanceId, lines);
     }

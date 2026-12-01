@@ -6,9 +6,17 @@
  */
 export const CHANGELOG = [
   {
+    version: '2.15.5',
+    title: '启动与下载性能',
+    current: true,
+    items: [
+      'splash 最短等待 1200ms 缩短为 550ms。',
+      '下载并发分档，模组扫描按时间片让出，日志 Buffer 复用。',
+    ],
+  },
+  {
     version: '2.15.4',
     title: '防火墙三态显示',
-    current: true,
     items: [
       '防火墙状态分为未放行、等待开放、已放行。',
       '规则已安装但未开放端口时显示等待开放。',

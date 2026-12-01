@@ -23,7 +23,7 @@ function hideSplash() {
   const splash = document.getElementById('splash');
   if (!splash || splash.dataset.done) return;
   splash.dataset.done = '1';
-  const wait = Math.max(0, 1200 - (performance.now() - splashStartedAt));
+  const wait = Math.max(0, 550 - (performance.now() - splashStartedAt));
   setTimeout(() => {
     splash.classList.add('out');
     document.body.classList.add('app-ready');

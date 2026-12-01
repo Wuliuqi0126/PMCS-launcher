@@ -11,7 +11,8 @@ const OS_NAME = process.platform === 'win32' ? 'windows' : process.platform === 
 const OS_ARCH = process.arch === 'arm64' ? 'arm64' : process.arch === 'ia32' ? 'x86' : 'x86_64';
 const BIT_ARCH = process.arch === 'ia32' ? '32' : '64';
 const ASSET_URL = 'https://resources.download.minecraft.net';
-const DOWNLOAD_THREADS = 256;
+const DOWNLOAD_THREADS = 64;
+const ASSET_THREADS = 64;
 
 function featureSet() {
   return {
@@ -211,7 +212,7 @@ async function ensureAssets(store, merged, task, instanceDir = '') {
   if (task) task.update({ stage: '下载游戏资源', percent: 0, detail: `0 / ${total} 个资源` });
   const assetRoot = path.join(store.gameDir, 'assets', 'objects');
   ensureDir(assetRoot);
-  await mapLimit(objects, DOWNLOAD_THREADS, async ([name, meta]) => {
+  await mapLimit(objects, ASSET_THREADS, async ([name, meta]) => {
     const prefix = String(meta.hash).slice(0, 2);
     const dest = path.join(assetRoot, prefix, meta.hash);
     try {

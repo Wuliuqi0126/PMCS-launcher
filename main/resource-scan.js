@@ -539,6 +539,7 @@ function createResourceScanner({ app, store, onProgress }) {
       .filter((entry) => entry.isFile() && /\.jar(\.disabled)?$/i.test(entry.name))
       .slice(0, 4000);
     const found = [];
+    let sliceStart = Date.now();
     for (let index = 0; index < files.length; index += 1) {
       const entry = files[index];
       const full = path.join(dir, entry.name);
@@ -565,9 +566,10 @@ function createResourceScanner({ app, store, onProgress }) {
         source: root.source,
         lastModified: stat.mtime.toISOString(),
       });
-      if (index % 24 === 0) {
+      if (Date.now() - sliceStart > 40) {
         onProgress(index / Math.max(1, files.length));
         await new Promise((resolve) => setImmediate(resolve));
+        sliceStart = Date.now();
       }
       if (state.modCount >= MAX_MODS) break;
     }
