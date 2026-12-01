@@ -39,6 +39,7 @@ async function runSpeedTest(category) {
   if (state.route === 'settings') renderSettingsRoute();
   try {
     state.speedTests[category] = await api.invoke('speedtest:run', category);
+    if (category === 'game') await refreshSourceActual();
     toast('测速完成', { game: '游戏源', mods: '模组源', shaders: '光影源', java: 'Java 源' }[category], 'success', 2600);
   } catch (err) {
     state.speedTests[category] = { error: cleanError(err) };
@@ -58,9 +59,36 @@ async function runAllSpeedTests() {
     try { return [category, await api.invoke('speedtest:run', category)]; } catch (err) { return [category, { error: cleanError(err) }]; }
   }));
   for (const [category, result] of results) state.speedTests[category] = result;
+  await refreshSourceActual();
   state.speedTesting = '';
   if (state.route === 'settings') renderSettingsRoute();
   toast('一键测速完成', '测速结果已更新', 'success', 4000);
+}
+
+function paintSourceActual() {
+  const el = $('#source-actual');
+  if (!el) return;
+  const status = state.sourceStatus;
+  if (!status) { el.textContent = '正在读取实际下载源…'; return; }
+  const label = (id) => ({ official: '官方', bmclapi: 'BMCLAPI', fmm: 'FMM' }[id] || id || '—');
+  if (status.mode !== 'auto') {
+    el.textContent = `实际下载源：${status.label || label(status.active)}（手动选择）`;
+    return;
+  }
+  const kinds = status.kinds || {};
+  const parts = [
+    ['元数据', kinds.meta?.source],
+    ['资源', kinds.assets?.source],
+    ['依赖库', kinds.libraries?.source],
+  ].filter((item) => item[1]).map(([name, source]) => `${name} ${label(source)}`);
+  el.textContent = parts.length ? `实际下载源：${parts.join(' · ')}${kinds.libraries ? '（标准件优先腾讯云）' : ''}` : '实际下载源：等待首次测速后确定';
+}
+
+async function refreshSourceActual() {
+  try {
+    state.sourceStatus = await api.invoke('sources:status');
+    if (state.route === 'settings') paintSourceActual();
+  } catch (_) { /* optional */ }
 }
 
 function renderSettingsRoute() {
@@ -219,6 +247,7 @@ function renderSettingsRoute() {
                   <strong>${icon('globe', 12)} FastMinecraftMirror</strong><span>Mojang / Forge / Fabric</span>
                 </button>
               </div>
+              <div class="source-actual" id="source-actual">正在读取实际下载源…</div>
             </div>
           </div>
         </div>
@@ -274,6 +303,8 @@ function renderSettingsRoute() {
     </div>
   </div>`;
   hydrateIcons($('#view'));
+  paintSourceActual();
+  refreshSourceActual();
   loadCacheInfo();
 }
 
@@ -349,6 +380,7 @@ async function applyDownloadSource(source) {
   const next = allowed.includes(source) ? source : 'auto';
   await saveConfig({ downloadSource: next });
   if (state.sourceTest && !state.sourceTest.loading) state.sourceTest.current = next;
+  state.sourceStatus = null;
   if (state.route === 'settings') renderSettingsRoute();
   const messages = {
     auto: '下载前会自动测速，优先使用最快的源',
