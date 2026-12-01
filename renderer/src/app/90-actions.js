@@ -89,11 +89,11 @@ async function runAction(action, el, event) {
         break;
       case 'announcement-tab':
         state.announcements.tab = el.dataset.tab === 'other' ? 'other' : 'updates';
-        openAnnouncements();
+        refreshAnnouncements();
         break;
       case 'announcement-category':
         state.announcements.category = el.dataset.category === 'feature' ? 'feature' : 'content';
-        openAnnouncements();
+        refreshAnnouncements();
         break;
       case 'open-recommendations':
         openRecommendations();

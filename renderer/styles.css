@@ -2357,3 +2357,7 @@ input[type="checkbox"] { box-sizing: border-box; }
 .announcement-other-card ul { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 4px; }
 .announcement-other-card li { color: var(--muted); font-size: var(--fs-2xs); line-height: 1.6; }
 .announcement-other-card .btn { margin-top: 9px; }
+
+[data-modal-body].announcement-fade-out > * { opacity: 0; transform: translateY(3px); transition: opacity .09s ease, transform .09s ease; }
+[data-modal-body].announcement-fade-in > * { animation: announcementPanelIn .18s cubic-bezier(.2,.7,.3,1) both; }
+@keyframes announcementPanelIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }

@@ -685,6 +685,24 @@ function announcementBody() {
   </div>`;
 }
 
+function refreshAnnouncements() {
+  const body = $('[data-modal-body]');
+  if (!body || !body.querySelector('.announcement-board')) {
+    openAnnouncements();
+    return;
+  }
+  body.classList.remove('announcement-fade-in');
+  body.classList.add('announcement-fade-out');
+  setTimeout(() => {
+    setModalBody(announcementBody());
+    body.classList.remove('announcement-fade-out');
+    body.classList.add('announcement-fade-in');
+    const active = body.querySelector('.announcement-main-tab.active, .announcement-subtab.active');
+    if (active) active.focus({ preventScroll: true });
+    setTimeout(() => body.classList.remove('announcement-fade-in'), 220);
+  }, 90);
+}
+
 function openAnnouncements() {
   markAnnouncementSeen(state.boot?.app?.version);
   const current = String(state.boot?.app?.version || '');
