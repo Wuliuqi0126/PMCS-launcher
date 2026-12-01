@@ -6,9 +6,17 @@
  */
 export const CHANGELOG = [
   {
+    version: '2.15.2',
+    title: '资源检索提示优化',
+    current: true,
+    items: [
+      '资源检索过程提示缩短到 3.2 秒。',
+      '检索完成提示 5.5 秒后自动消失，不再长期遮挡页面。',
+    ],
+  },
+  {
     version: '2.15.1',
     title: '公告栏平滑切换',
-    current: true,
     items: [
       '公告栏分类切换不再重建弹窗，只替换内容。',
       '增加淡出淡入过渡并恢复焦点。',

@@ -476,16 +476,15 @@ function renderScanPrompts() {
   syncScanPanelOffset();
 }
 
-function addScanPrompt({ id = '', title, message = '', type = 'success', clickable = false, persistent = false }) {
+function addScanPrompt({ id = '', title, message = '', type = 'success', clickable = false, persistent = false, duration = 0 }) {
   const scan = state.resourceScan;
   const promptId = id || `scan_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
   scan.prompts = scan.prompts.filter((item) => item.id !== promptId);
   scan.prompts.push({ id: promptId, title, message, type, clickable, persistent, createdAt: Date.now() });
   while (scan.prompts.length > 3) scan.prompts.shift();
   renderScanPrompts();
-  if (!persistent) {
-    setTimeout(() => removeScanPrompt(promptId), 7000);
-  }
+  const timeout = Number(duration) || (persistent ? 5000 : 3200);
+  setTimeout(() => removeScanPrompt(promptId), timeout);
   return promptId;
 }
 
@@ -639,6 +638,7 @@ function finishResourceScan(value) {
     type: 'success',
     clickable: true,
     persistent: true,
+    duration: 5500,
   });
   renderResourceScan();
   if (state.route === 'settings' && !state.modal) renderSettingsRoute();
@@ -658,6 +658,7 @@ function failResourceScan(error) {
     message: scan.error,
     type: 'error',
     persistent: true,
+    duration: 7000,
   });
 }
 
