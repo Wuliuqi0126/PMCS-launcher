@@ -3,7 +3,12 @@
 const RELEASE_API = 'https://api.github.com/repos/Wuliuqi0126/PMCS-launcher-releases/releases/latest';
 const RELEASE_PAGE = 'https://github.com/Wuliuqi0126/PMCS-launcher-releases/releases/latest';
 const CACHE_MS = 60 * 60 * 1000;
-const DEFAULT_MANIFEST_URL = 'https://raw.githubusercontent.com/Wuliuqi0126/PMCS-launcher/main/updates/latest.json';
+const DEFAULT_MANIFEST_URLS = [
+  'https://raw.githubusercontent.com/Wuliuqi0126/PMCS-launcher/main/updates/latest.json',
+  'https://cdn.jsdelivr.net/gh/Wuliuqi0126/PMCS-launcher@main/updates/latest.json',
+  'https://ghfast.top/https://raw.githubusercontent.com/Wuliuqi0126/PMCS-launcher/main/updates/latest.json',
+  'https://gh-proxy.com/https://raw.githubusercontent.com/Wuliuqi0126/PMCS-launcher/main/updates/latest.json',
+];
 const { downloadFile, measureDownload } = require('./http');
 const fs = require('fs');
 const path = require('path');
@@ -72,7 +77,7 @@ function createUpdater({ app, shell, tasks, getManifestUrl }) {
   }
 
   async function fetchLatest() {
-    const manifestUrls = [...new Set([getManifestUrl?.(), DEFAULT_MANIFEST_URL].filter(Boolean))];
+    const manifestUrls = [...new Set([getManifestUrl?.(), ...DEFAULT_MANIFEST_URLS].filter(Boolean))];
     const [apiResult, ...manifestResults] = await Promise.allSettled([
       (async () => {
         const response = await fetch(RELEASE_API, {
