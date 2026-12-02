@@ -741,7 +741,7 @@ app.whenReady().then(() => {
   modCleanup = createModCleanup({ store });
   modpacks = createModpacks({ store, installer, tasks });
   paths = createPaths({ store, launcher });
-  updater = createUpdater({ app, shell, tasks });
+  updater = createUpdater({ app, shell, tasks, getManifestUrl: () => store.config.updateManifestUrl || process.env.PMCS_UPDATE_MANIFEST_URL || '' });
   offlineLan = createOfflineLan({ store, mods });
   saveShare = createSaveShare({
     app,
