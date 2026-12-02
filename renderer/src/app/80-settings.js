@@ -264,6 +264,10 @@ function renderSettingsRoute() {
             </select><span class="select-arrow">${icon('chevronDown', 13)}</span></div>
           </div>
         </div>
+        <div class="setting-row">
+          <div class="setting-info"><strong>检测版本更新</strong></div>
+          <div class="setting-control"><button class="btn btn-secondary btn-sm" data-action="check-updates" ${state.update?.checking ? 'disabled' : ''}>${state.update?.checking ? '<span class="spinner"></span> 检测中' : `${icon('refresh', 13)} 立即检测`}</button></div>
+        </div>
         ${speedTestsBody()}
       </section>
 
