@@ -10,6 +10,7 @@ const {
 const MS_DEVICE_URL = 'https://login.microsoftonline.com/consumers/oauth2/v2.0/devicecode';
 const MS_TOKEN_URL = 'https://login.microsoftonline.com/consumers/oauth2/v2.0/token';
 const MS_SCOPE = 'XboxLive.signin offline_access';
+const DEFAULT_MS_CLIENT_ID = '19141abb-3b54-415c-a648-5ce6ac5ca68f';
 
 const XSTS_MESSAGES = {
   2148916233: '该微软账号没有 Xbox 档案，请先登录 xbox.com 创建档案。',
@@ -144,7 +145,7 @@ class Accounts {
   }
 
   async startMicrosoftLogin(rawClientId) {
-    const clientId = String(rawClientId || this.store.config.msClientId || '').trim();
+    const clientId = String(rawClientId || this.store.config.msClientId || DEFAULT_MS_CLIENT_ID).trim();
     if (!clientId) throw new Error('请先填写 Azure 应用（客户端）ID');
     if (!/^[0-9a-f-]{36}$/i.test(clientId)) throw new Error('客户端 ID 格式不正确，应为 36 位 UUID');
     const data = await postForm(MS_DEVICE_URL, {

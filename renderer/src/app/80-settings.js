@@ -1,3 +1,4 @@
+const MS_DEFAULT_CLIENT_ID = '19141abb-3b54-415c-a648-5ce6ac5ca68f';
 function speedSourceLabel(id) {
   return { official: '官方', bmclapi: 'BMCLAPI', fmm: 'FMM' }[id] || id || '—';
 }
@@ -281,7 +282,7 @@ function renderSettingsRoute() {
           </div>
         </div>
         <div class="setting-row">
-          <div class="setting-info"><strong>微软登录</strong><p>需要你自己的 Azure 公共客户端 ID，凭据仅保存在本机。</p></div>
+          <div class="setting-info"><strong>微软登录</strong><p>已内置客户端配置，点击管理即可登录正版账号。</p></div>
           <div class="setting-control"><button class="btn btn-secondary btn-sm" data-action="open-account">${icon('external', 13)} 配置</button></div>
         </div>
       </section>
@@ -1024,12 +1025,8 @@ function renderAccountModalBody(firstRun = false) {
     </form>
   </div>
   <div data-account-pane="microsoft" hidden>
-    <div class="notice info">${icon('info', 16)}<span>微软登录使用 OAuth 2.0 设备代码流。你需要一个已购买 Minecraft: Java 版的微软账号，以及在 Azure 注册的公共客户端应用 ID。启动器不会上传你的令牌。</span></div>
-    <div class="field">
-      <label for="ms-client-id">Azure 客户端 ID</label>
-      <input class="input mono" id="ms-client-id" value="${h(state.boot.config.msClientId || '')}" placeholder="00000000-0000-0000-0000-000000000000">
-      <div class="field-hint">在 Azure 门户的「应用注册」中创建应用，启用「允许公共客户端流」，并将重定向 URI 设为任意本地地址（设备代码流不需要回跳）。</div>
-    </div>
+    <div class="notice info">${icon('info', 16)}<span>微软登录已内置客户端配置，无需填写 Azure 客户端 ID。请使用已购买 Minecraft: Java 版的微软账号登录，启动器不会上传你的令牌。</span></div>
+    <input type="hidden" id="ms-client-id" value="${h(MS_DEFAULT_CLIENT_ID)}">
     <div class="form-error" id="ms-error" hidden></div>
     <div id="ms-area">
       <div class="empty-actions" style="justify-content:flex-start;margin:2px 0 12px">

@@ -6,9 +6,16 @@
  */
 export const CHANGELOG = [
   {
+    version: '2.24.0',
+    title: '内置微软登录',
+    current: true,
+    items: [
+      '微软登录不再需要手动填写客户端 ID。',
+    ],
+  },
+  {
     version: '2.23.0',
     title: 'GitHub 代理源',
-    current: true,
     items: [
       '更新清单与安装包加入 GitHub 加速代理。',
       '代理失败自动回退，下载后校验 SHA-256。',
