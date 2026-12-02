@@ -940,7 +940,7 @@ function openAccountModal(options = {}) {
         msStart.innerHTML = '<span class="spinner"></span> 正在获取代码';
         try {
           const data = await api.invoke('accounts:msStart', clientId);
-          area.innerHTML = `<div class="ms-code">${h(data.userCode)}</div>
+          area.innerHTML = `<div class="ms-code"><span class="ms-code-value">${h(data.userCode)}</span><button type="button" class="ms-code-copy" data-ms-copy="${h(data.userCode)}">${icon('copy', 12)} 复制</button></div>
             <p class="form-note" style="text-align:center">请在浏览器中输入上面的代码并登录微软账号。</p>
             <div class="ms-steps">
               <div class="ms-step">打开 <button type="button" class="section-link" data-ms-link="${h(data.verificationUri)}">${h(data.verificationUri)}</button></div>
@@ -949,6 +949,15 @@ function openAccountModal(options = {}) {
             </div>
             <div class="ms-status"><span class="spinner light"></span><span id="ms-status-text">等待你在浏览器中完成登录…</span></div>`;
           area.querySelector('[data-ms-link]')?.addEventListener('click', (event) => openExternal(event.currentTarget.dataset.msLink));
+          area.querySelector('[data-ms-copy]')?.addEventListener('click', async (event) => {
+            const code = event.currentTarget.dataset.msCopy || '';
+            try {
+              await Promise.resolve(api.writeClipboard(code));
+              toast('登录代码已复制', code, 'success', 2200);
+            } catch (_) {
+              try { await navigator.clipboard.writeText(code); toast('登录代码已复制', code, 'success', 2200); } catch (__) { toast('复制失败', '请手动选中代码复制', 'error', 3000); }
+            }
+          });
           const statusText = $('#ms-status-text', root);
           let interval = Math.max(3, Number(data.interval) || 5) * 1000;
           if (pollTimer) clearInterval(pollTimer);
