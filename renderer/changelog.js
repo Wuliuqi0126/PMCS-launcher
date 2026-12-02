@@ -6,9 +6,16 @@
  */
 export const CHANGELOG = [
   {
+    version: '2.21.1',
+    title: '手动更新检测',
+    current: true,
+    items: [
+      '设置页新增检测版本更新按钮。',
+    ],
+  },
+  {
     version: '2.21.0',
     title: '自动更新',
-    current: true,
     items: [
       '启动后自动检测 GitHub 新版本并弹出下载提示。',
       '内置下载任务、SHA-256 校验和安装后清理。',
