@@ -510,6 +510,11 @@ test/              单元测试
 
 本项目为独立开发的学习/实用项目，与 Mojang Studios、Microsoft、FabricMC、MinecraftForge、Modrinth 均无隶属关系。Minecraft 是 Microsoft 的商标。启动器不分发游戏本体，原版文件均从 Mojang 官方服务或其公开镜像下载；模组版权归各自作者所有。使用微软账号在线游戏需要拥有正版 Minecraft: Java 版。
 
+## 隐私与条款
+
+- [隐私说明](PRIVACY.md)
+- [使用条款](TERMS.md)
+
 ## License
 
 MIT
