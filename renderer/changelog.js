@@ -6,9 +6,17 @@
  */
 export const CHANGELOG = [
   {
+    version: '2.23.0',
+    title: 'GitHub 代理源',
+    current: true,
+    items: [
+      '更新清单与安装包加入 GitHub 加速代理。',
+      '代理失败自动回退，下载后校验 SHA-256。',
+    ],
+  },
+  {
     version: '2.22.0',
     title: '双源更新',
-    current: true,
     items: [
       '更新包支持 GitHub 与 Cloudflare R2 双源。',
       '下载前测速，失败自动回退，并校验 SHA-256。',

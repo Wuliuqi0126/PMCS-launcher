@@ -2,6 +2,8 @@
 
 ## 双源
 
+清单默认还会通过 `ghfast.top`、`gh-proxy.com` 和 jsDelivr 读取，安装包 URL 也包含 GitHub 加速代理；全部下载仍做 SHA-256 校验。
+
 启动器默认读取：
 
 ```text
