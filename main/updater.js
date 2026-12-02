@@ -31,7 +31,7 @@ function compareVersions(a, b) {
   return 0;
 }
 
-function createUpdater({ app, shell, tasks, getManifestUrl }) {
+function createUpdater({ app, shell, tasks, getManifestUrl, onInstallStart }) {
   let cached = null;
   let checkedAt = 0;
   let pending = null;
@@ -195,14 +195,22 @@ function createUpdater({ app, shell, tasks, getManifestUrl }) {
     if (!target || !/PMCS.*Setup\.exe$/i.test(path.basename(target))) throw new Error('更新包无效');
     if (!fs.existsSync(target)) throw new Error('更新包不存在，请重新下载');
     const installDir = process.env.PORTABLE_EXECUTABLE_DIR || path.dirname(app.getPath('exe'));
-    const command = `start /wait "" "${target}" /S "/D=${installDir}" & del /f /q "${target}"`;
-    const child = spawn('cmd.exe', ['/c', command], {
+    if (onInstallStart) onInstallStart();
+    const quote = (value) => `'${String(value).replace(/'/g, "''")}'`;
+    const script = [
+      `$target = ${quote(target)}`,
+      `$installDir = ${quote(installDir)}`,
+      '$p = Start-Process -FilePath $target -ArgumentList @("/S", "/D=$installDir") -Wait -PassThru',
+      'Start-Sleep -Milliseconds 500',
+      'Remove-Item -LiteralPath $target -Force -ErrorAction SilentlyContinue',
+    ].join('; ');
+    const child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', script], {
       detached: true,
       stdio: 'ignore',
       windowsHide: true,
     });
     child.unref();
-    setTimeout(() => app.quit(), 1200);
+    setTimeout(() => app.quit(), 1500);
     return { ok: true, installDir };
   }
 

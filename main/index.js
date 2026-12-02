@@ -83,6 +83,7 @@ let mainWindow = null;
 let store = null;
 let accounts = null;
 let tasks = null;
+let updatingApp = false;
 let mojang = null;
 let installer = null;
 let launcher = null;
@@ -741,7 +742,7 @@ app.whenReady().then(() => {
   modCleanup = createModCleanup({ store });
   modpacks = createModpacks({ store, installer, tasks });
   paths = createPaths({ store, launcher });
-  updater = createUpdater({ app, shell, tasks, getManifestUrl: () => store.config.updateManifestUrl || process.env.PMCS_UPDATE_MANIFEST_URL || '' });
+  updater = createUpdater({ app, shell, tasks, onInstallStart: () => { updatingApp = true; }, getManifestUrl: () => store.config.updateManifestUrl || process.env.PMCS_UPDATE_MANIFEST_URL || '' });
   offlineLan = createOfflineLan({ store, mods });
   saveShare = createSaveShare({
     app,
@@ -811,7 +812,7 @@ app.on('window-all-closed', () => {
 app.on('before-quit', () => {
   quitting = true;
   try { tray?.destroy(); tray = null; } catch (_) { /* ignore */ }
-  try { launcher?.killAll(); } catch (_) { /* ignore */ }
+  try { if (!updatingApp) launcher?.killAll(); } catch (_) { /* ignore */ }
   try { tailscale?.dispose(); } catch (_) { /* ignore */ }
   try { playit?.dispose(); } catch (_) { /* ignore */ }
   try { saveShare?.dispose(); } catch (_) { /* ignore */ }

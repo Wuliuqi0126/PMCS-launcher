@@ -6,9 +6,17 @@
  */
 export const CHANGELOG = [
   {
+    version: '2.24.2',
+    title: '更新安装修复',
+    current: true,
+    items: [
+      '修复点击立即安装无反应。',
+      '安装更新时不再结束正在运行的游戏。',
+    ],
+  },
+  {
     version: '2.24.1',
     title: '登录代码可复制',
-    current: true,
     items: [
       '微软登录设备代码支持选中和复制。',
     ],
