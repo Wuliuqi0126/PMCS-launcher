@@ -57,7 +57,10 @@ async function init() {
     }
     maybeAutoScanResources();
     ensureVersions().catch(() => {});
-    setTimeout(() => checkForUpdates(false), 1400);
+    setTimeout(async () => {
+      const update = await checkForUpdates(false);
+      if (update?.available && !document.querySelector('.modal')) openUpdateModal();
+    }, 1400);
   } catch (err) {
     state.bootError = err.message || String(err);
     setSplashStatus('初始化失败');

@@ -255,6 +255,15 @@ function renderSettingsRoute() {
           <div class="setting-info"><strong>模组来源</strong><p>通过 Modrinth 官方 API 搜索，自动解析必要前置。</p></div>
           <div class="setting-control"><button class="btn btn-secondary btn-sm" data-action="external" data-url="https://modrinth.com">${icon('external', 13)} 访问 Modrinth</button></div>
         </div>
+        <div class="setting-row">
+          <div class="setting-info"><strong>启动时检测更新</strong></div>
+          <div class="setting-control">
+            <div class="select-wrap"><select id="auto-check-updates">
+              <option value="on" ${config.autoCheckUpdates !== false ? 'selected' : ''}>开启</option>
+              <option value="off" ${config.autoCheckUpdates === false ? 'selected' : ''}>关闭</option>
+            </select><span class="select-arrow">${icon('chevronDown', 13)}</span></div>
+          </div>
+        </div>
         ${speedTestsBody()}
       </section>
 

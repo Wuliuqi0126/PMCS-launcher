@@ -18,6 +18,7 @@ const DEFAULT_CONFIG = {
   msClientId: '',
   activeAccountId: '',
   announcementSeenVersion: '',
+  autoCheckUpdates: true,
   closeAction: 'ask',
   lastLanInstanceId: '',
   modSource: 'modrinth',
@@ -209,6 +210,7 @@ class Store {
       showGameLog: this.config.showGameLog,
       msClientId: this.config.msClientId,
       announcementSeenVersion: this.config.announcementSeenVersion || '',
+      autoCheckUpdates: this.config.autoCheckUpdates !== false,
       closeAction: this.config.closeAction || 'ask',
       lastLanInstanceId: this.config.lastLanInstanceId || '',
       modSource: this.config.modSource || 'modrinth',
@@ -222,7 +224,7 @@ class Store {
   }
 
   updateConfig(patch) {
-    const allowed = ['memoryMb', 'javaPath', 'downloadSource', 'gameLanguage', 'closeOnLaunch', 'showGameLog', 'msClientId', 'activeAccountId', 'announcementSeenVersion', 'closeAction', 'modSource', 'modMirror', 'lastLanInstanceId', 'resourceDir'];
+    const allowed = ['memoryMb', 'javaPath', 'downloadSource', 'gameLanguage', 'closeOnLaunch', 'showGameLog', 'msClientId', 'activeAccountId', 'announcementSeenVersion', 'autoCheckUpdates', 'closeAction', 'modSource', 'modMirror', 'lastLanInstanceId', 'resourceDir'];
     let gameDirChanged = false;
     const next = { ...this.config };
     for (const key of allowed) {

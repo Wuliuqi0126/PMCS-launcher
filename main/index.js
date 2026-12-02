@@ -337,6 +337,8 @@ function registerIpc() {
 
   ipcMain.handle('speedtest:run', (_event, category) => speedTest.run(category));
   ipcMain.handle('updater:check', (_event, options) => updater.check(options || {}));
+  ipcMain.handle('updater:download', () => updater.download());
+  ipcMain.handle('updater:install', (_event, file) => updater.install(file));
   ipcMain.handle('updater:open', () => updater.openRelease());
 
   ipcMain.handle('clipboard:write', (_event, text) => {
@@ -739,7 +741,7 @@ app.whenReady().then(() => {
   modCleanup = createModCleanup({ store });
   modpacks = createModpacks({ store, installer, tasks });
   paths = createPaths({ store, launcher });
-  updater = createUpdater({ app, shell });
+  updater = createUpdater({ app, shell, tasks });
   offlineLan = createOfflineLan({ store, mods });
   saveShare = createSaveShare({
     app,

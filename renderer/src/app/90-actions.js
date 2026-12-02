@@ -9,7 +9,8 @@ function updateUpdateButton() {
 }
 
 async function checkForUpdates(manual = false) {
-  if (state.update.checking) return;
+  if (!manual && state.boot?.config?.autoCheckUpdates === false) return null;
+  if (state.update.checking) return null;
   state.update.checking = true;
   updateUpdateButton();
   try {
@@ -19,6 +20,7 @@ async function checkForUpdates(manual = false) {
     updateUpdateButton();
     if (manual && !data.available) toast('已经是最新版本', data.current, 'success');
     if (manual && data.error) toast('检查更新失败', data.error, 'error');
+    return data;
   } catch (err) {
     state.update.error = cleanError(err);
     if (manual) toast('检查更新失败', state.update.error, 'error');
@@ -39,10 +41,19 @@ function openUpdateModal() {
     subtitle: `当前版本 ${data.current}${data.publishedAt ? ` · ${formatDate(new Date(data.publishedAt).getTime(), true)}` : ''}`,
     wide: true,
     body: `<div class="update-notes">${h(data.notes || '打开 Release 页面查看更新内容。').replace(/\n/g, '<br>')}</div>`,
-    footer: `<button class="btn btn-secondary foot-left" data-action="check-updates">${icon('refresh', 13)} 重新检查</button><button class="btn btn-primary" data-action="update-open-release">${icon('external', 13)} 打开下载页</button>`,
+    footer: `<button class="btn btn-secondary foot-left" data-action="scan-close-modal">继续当前版本</button><button class="btn btn-primary" data-action="update-download">${icon('download', 13)} 下载并安装</button>`,
   });
 }
 
+
+function openUpdateReadyModal(result) {
+  openModal({
+    title: '更新包已下载',
+    subtitle: `PMCS launcher ${result?.version || state.update.data?.latest || ''}`,
+    body: `<div class="update-ready"><div class="update-ready-icon">${icon('download', 22)}</div><div><strong>更新包已准备就绪</strong><p>点击立即安装，启动器会退出并运行安装程序。安装包在安装完成后自动删除。</p><p class="faint">${h(result?.path || '')}</p></div></div>`,
+    footer: `<button class="btn btn-secondary foot-left" data-action="scan-close-modal">稍后安装</button><button class="btn btn-primary" data-action="update-install" data-path="${h(result?.path || '')}">${icon('play', 13)} 立即安装</button>`,
+  });
+}
 
 async function runAction(action, el, event) {
   const id = el.dataset.id || '';
@@ -69,6 +80,17 @@ async function runAction(action, el, event) {
       case 'update-open-release':
         await api.invoke('updater:open');
         closeModal();
+        break;
+      case 'update-download': {
+        closeModal();
+        toast('开始下载更新', '下载进度会显示在右下角任务卡片', 'info', 5000);
+        const result = await api.invoke('updater:download');
+        openUpdateReadyModal(result);
+        break;
+      }
+      case 'update-install':
+        await api.invoke('updater:install', el.dataset.path || '');
+        toast('正在启动安装程序', '安装完成后启动器会退出', 'info', 6000);
         break;
       case 'open-task-center':
         openTaskCenter();
