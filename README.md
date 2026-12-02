@@ -14,11 +14,11 @@
 
 安装包 SHA256 见对应 Release 说明。安装包未签名，Windows SmartScreen 可能提示，请选择“更多信息 → 仍要运行”。
 
-![首页](screenshots/home.png)
+![首页](docs/screenshots/home.png)
 
 | 开屏动画 | 首次启动创建账户 |
 | --- | --- |
-| ![开屏动画](screenshots/splash.png) | ![首次启动创建账户](screenshots/first-run.png) |
+| ![开屏动画](docs/screenshots/splash.png) | ![首次启动创建账户](docs/screenshots/first-run.png) |
 
 ## 已实现功能
 
@@ -82,51 +82,51 @@
 
 | 版本库 | 模组市场 |
 | --- | --- |
-| ![版本库](screenshots/versions.png) | ![模组市场](screenshots/mods.png) |
+| ![版本库](docs/screenshots/versions.png) | ![模组市场](docs/screenshots/mods.png) |
 
 | 实例管理 | 设置 |
 | --- | --- |
-| ![实例管理](screenshots/instances.png) | ![设置](screenshots/settings.png) |
+| ![实例管理](docs/screenshots/instances.png) | ![设置](docs/screenshots/settings.png) |
 
 | 实例模组设置 |
 | --- |
-| ![实例模组设置](screenshots/instance-components.png) |
+| ![实例模组设置](docs/screenshots/instance-components.png) |
 
 | 创建实例 | 微软账号登录 |
 | --- | --- |
-| ![创建实例](screenshots/create-modal.png) | ![微软账号](screenshots/account-device-code.png) |
+| ![创建实例](docs/screenshots/create-modal.png) | ![微软账号](docs/screenshots/account-device-code.png) |
 
 | 运行日志 | 下载任务 |
 | --- | --- |
-| ![运行日志](screenshots/log-modal.png) | ![多任务进度](screenshots/task-multi.png) |
+| ![运行日志](docs/screenshots/log-modal.png) | ![多任务进度](docs/screenshots/task-multi.png) |
 
 | 任务中心 |
 | --- |
-| ![任务中心](screenshots/task-center.png) |
+| ![任务中心](docs/screenshots/task-center.png) |
 
 | 下载源测速 |
 | --- |
-| ![下载源测速](screenshots/settings-source-test.png) |
+| ![下载源测速](docs/screenshots/settings-source-test.png) |
 
 | 局域网联机：主机已开放 |
 | --- |
-| ![局域网联机](screenshots/lan-open.png) |
+| ![局域网联机](docs/screenshots/lan-open.png) |
 
 | 局域网联机完整指引 |
 | --- |
-| ![联机指引](screenshots/lan-guide.png) |
+| ![联机指引](docs/screenshots/lan-guide.png) |
 
 | Tailscale 外网联机 | Tailscale 操作指引 |
 | --- | --- |
-| ![Tailscale 外网联机](screenshots/lan-tailscale.png) | ![Tailscale 指引](screenshots/tailscale-guide.png) |
+| ![Tailscale 外网联机](docs/screenshots/lan-tailscale.png) | ![Tailscale 指引](docs/screenshots/tailscale-guide.png) |
 
 | playit.gg 外网联机 |
 | --- |
-| ![playit.gg 外网联机](screenshots/lan-playit.png) |
+| ![playit.gg 外网联机](docs/screenshots/lan-playit.png) |
 
 | 支持作者 | 二维码放大预览 |
 | --- | --- |
-| ![支持作者](screenshots/sponsor-modal.png) | ![二维码预览](screenshots/sponsor-preview.png) |
+| ![支持作者](docs/screenshots/sponsor-modal.png) | ![二维码预览](docs/screenshots/sponsor-preview.png) |
 
 ## 版本更新规范
 
@@ -141,13 +141,13 @@
 
 ## 安装
 
-![安装界面](screenshots/installer-preview.png)
+![安装界面](docs/screenshots/installer-preview.png)
 
 
-已构建的 Windows 一键安装包位于项目 `setup/`：
+已构建的 Windows 一键安装包位于项目 `releases/2.20.1/`：
 
 ```
-setup/PMCS launcher-2.20.1-安装程序.exe
+releases/2.20.1/PMCS launcher-2.20.1-安装程序.exe
 ```
 
 双击后进入浅色原生 Windows 安装界面。选择父文件夹后，程序会安装到其下的 `PMCS launcher` 子文件夹；如果该子文件夹已存在则直接复用。默认安装到：
@@ -183,7 +183,7 @@ SHA256: 08887F4B00342140792DCE7DC8F6C87C0DD65987D071F2DABF3D46C8F2BD6C73
 如果系统仍然拦截，或者你想完全免安装，可以直接解压：
 
 ```
-setup/PMCS launcher-2.20.1-便携版.zip
+releases/2.20.1/PMCS launcher-2.20.1-便携版.zip
 ```
 
 便携版 SHA256：
@@ -192,7 +192,7 @@ setup/PMCS launcher-2.20.1-便携版.zip
 A9A0B66EDA44695834188739038986E8201BC8392B717DF21ADAE2130085DA87
 ```
 
-之后所有新安装包统一输出到 `setup/`，不再放到桌面或 `dist/`。
+之后所有新安装包统一输出到 `releases/2.20.1/`，不再放到桌面或 `dist/`。
 
 ### 命名规范（后续固定）
 
@@ -230,9 +230,9 @@ npm install
 
 1.3.0 的最终安装器使用 **浅色原生 WinForms 安装界面**，不使用 NSIS，也不使用 Inno Setup 的临时解压流程：
 
-- `setup-builder/OLSetup.cs`：读取自身尾部 ZIP，直接解压到用户选择的目录，不经过 `%TEMP%`。
-- `setup-builder/SetupForm.cs`：浅色系统控件界面，包含安装目录、桌面快捷方式选项、进度和完成状态。
-- `setup-builder/OLUninstall.cs`：独立卸载程序，提供「同时删除本地游戏资源」「同时删除账户与启动器配置」「同时卸载 Tailscale」选项；默认保留存档与配置，并会保护 `游戏目录`、Windows 和 Program Files。
+- `installer/builder/OLSetup.cs`：读取自身尾部 ZIP，直接解压到用户选择的目录，不经过 `%TEMP%`。
+- `installer/builder/SetupForm.cs`：浅色系统控件界面，包含安装目录、桌面快捷方式选项、进度和完成状态。
+- `installer/builder/OLUninstall.cs`：独立卸载程序，提供「同时删除本地游戏资源」「同时删除账户与启动器配置」「同时卸载 Tailscale」选项；默认保留存档与配置，并会保护 `游戏目录`、Windows 和 Program Files。
 - 安装后的主程序为 `PMCS launcher.exe`，快捷方式同名。
 - 安装包文件名保持 `PMCS launcher-2.20.1-安装程序.exe`。
 - 便携版 ZIP 同步使用新主程序名和 `Uninstall.exe`。
@@ -244,12 +244,12 @@ C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe /target:winexe /codepage
   /win32icon:assets\icon.ico /win32manifest:installer\admin.manifest `
   /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll `
   /r:System.Windows.Forms.dll /r:System.Drawing.dll /out:dist\OLSetup.exe `
-  setup-builder\OLSetup.cs setup-builder\SetupForm.cs
+  installer\builder\OLSetup.cs installer\builder\SetupForm.cs
 
 C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe /target:winexe /codepage:65001 `
   /win32icon:assets\icon.ico /win32manifest:installer\admin.manifest `
   /r:System.Windows.Forms.dll /r:System.Drawing.dll `
-  /out:dist\Uninstall.exe setup-builder\OLUninstall.cs
+  /out:dist\Uninstall.exe installer\builder\OLUninstall.cs
 ```
 
 把 `dist\Uninstall.exe` 放入安装 payload 后再压缩封装安装器。安装包支持：
@@ -461,7 +461,15 @@ renderer/
 preload.js         contextBridge 白名单 API
 assets/            图标、安装器侧边图、内置组件
 scripts/           构建、无头 UI 测试、图标生成
-setup-builder/     C# WinForms 原生安装器源码
+installer/         安装器源码、清单与使用说明
+docs/
+├─ screenshots/    UI 截图
+└─ releases/       版本发布说明
+releases/
+├─ 2.20.1/         当前安装包与便携版
+└─ source/         源码备份
+tools/             辅助工具源码
+test/              单元测试
 ```
 
 ### 安全边界
@@ -486,7 +494,7 @@ setup-builder/     C# WinForms 原生安装器源码
 
 ## 验证情况
 
-- 使用无头 Chrome 对首页、版本库、模组市场、实例、设置、创建实例、账号、日志等界面完成渲染与交互截图，控制台无错误（`screenshots/`）。
+- 使用无头 Chrome 对首页、版本库、模组市场、实例、设置、创建实例、账号、日志等界面完成渲染与交互截图，控制台无错误（`docs/screenshots/`）。
 - 多任务进度卡片经过交错更新测试：任务顺序保持不变、首个卡片 DOM 节点不被重建、进度/阶段文本正确刷新，不再因每次进度事件重新播放入场动画。
 - 1.3.0 浅色 WinForms 安装器已验证：`TEMP/TMP` 指向不存在的目录、目标目录预置只读旧文件时，仍能安装并生成 `PMCS launcher.exe`；安装包包含带资源/配置/Tailscale 选项的 `Uninstall.exe`，并内置 Tailscale MSI；退出启动器时会调用游戏进程树清理。
 - 下载源测速接口已用真实 Mojang 资源采样验证，并完成界面/结果展示测试。排序会综合吞吐和首字节延迟；测速结果缓存 2 分钟。FastMinecraftMirror 目前部分子域可能返回 404 或证书异常，探测失败会自动跳过，不会阻塞其他源。FastMirror 主要是服务端核心镜像，CMCL 使用 BMCLAPI，二者没有作为独立客户端资源源接入。

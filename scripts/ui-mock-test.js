@@ -6,7 +6,7 @@ const path = require('path');
 const puppeteer = require('puppeteer-core');
 
 const ROOT = path.resolve(__dirname, '..');
-const OUT = path.join(ROOT, 'screenshots');
+const OUT = path.join(ROOT, 'docs', 'screenshots');
 const CHROME = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 
 const MIME = {
