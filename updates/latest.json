@@ -1,0 +1,25 @@
+{
+  "version": "2.22.0",
+  "name": "PMCS launcher 2.22.0",
+  "publishedAt": "2026-12-02T12:05:57.746Z",
+  "url": "https://github.com/Wuliuqi0126/PMCS-launcher-releases/releases/tag/v2.22.0",
+  "notes": "PMCS launcher 2.22.0 更新",
+  "assets": [
+    {
+      "name": "PMCSLauncher-2.22.0-Setup.exe",
+      "size": 199778728,
+      "sha256": "4cb3072bb7a88a215cd33cd2a7c027c88435205a32aa2301a80dc42148304b3e",
+      "urls": [
+        "https://github.com/Wuliuqi0126/PMCS-launcher-releases/releases/download/v2.22.0/PMCSLauncher-2.22.0-Setup.exe"
+      ]
+    },
+    {
+      "name": "PMCSLauncher-2.22.0-Portable.zip",
+      "size": 199715728,
+      "sha256": "231e3cb97d075b9d90d5601bfebc6928045ddfe62a4cd8db363d9bfb07e0d20d",
+      "urls": [
+        "https://github.com/Wuliuqi0126/PMCS-launcher-releases/releases/download/v2.22.0/PMCSLauncher-2.22.0-Portable.zip"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+# 更新源部署
+
+## 双源
+
+启动器默认读取：
+
+```text
+https://raw.githubusercontent.com/Wuliuqi0126/PMCS-launcher/main/updates/latest.json
+```
+
+可选再配置一个 Cloudflare R2 清单地址，例如：
+
+```text
+https://dl.example.com/latest.json
+```
+
+两个清单都会读取，按版本号取最高；同版本会合并所有下载 URL，下载前测速并自动回退。
+
+## 配置 R2 清单
+
+在启动器配置文件里增加：
+
+```json
+{
+  "updateManifestUrl": "https://dl.example.com/latest.json"
+}
+```
+
+或启动前设置环境变量：
+
+```text
+PMCS_UPDATE_MANIFEST_URL=https://dl.example.com/latest.json
+```
+
+## 发布流程
+
+1. 构建安装包，放到 `releases/<version>/`。
+2. 设置 R2 公开地址后生成清单：
+
+```powershell
+$env:R2_PUBLIC_BASE="https://dl.example.com"
+npm run update:manifest -- 2.21.1
+```
+
+3. 上传安装包：
+
+```powershell
+wrangler r2 object put pmcs-launcher/releases/2.21.1/PMCSLauncher-2.21.1-Setup.exe --file releases/2.21.1/PMCSLauncher-2.21.1-Setup.exe
+wrangler r2 object put pmcs-launcher/releases/2.21.1/PMCSLauncher-2.21.1-Portable.zip --file releases/2.21.1/PMCSLauncher-2.21.1-Portable.zip
+```
+
+4. 上传清单：
+
+```powershell
+wrangler r2 object put pmcs-launcher/latest.json --file updates/latest.json
+```
+
+5. 确认 R2 地址可公开访问，并且支持 Range 请求。
+
+## 校验
+
+清单里的 `sha256` 由脚本从安装包直接计算。下载完成后启动器会校验 SHA-256，失败不会安装。
+
+GitHub Releases 仍然是回退源；R2 不可用时不会阻塞更新。

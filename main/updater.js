@@ -3,7 +3,8 @@
 const RELEASE_API = 'https://api.github.com/repos/Wuliuqi0126/PMCS-launcher-releases/releases/latest';
 const RELEASE_PAGE = 'https://github.com/Wuliuqi0126/PMCS-launcher-releases/releases/latest';
 const CACHE_MS = 60 * 60 * 1000;
-const { downloadFile } = require('./http');
+const DEFAULT_MANIFEST_URL = 'https://raw.githubusercontent.com/Wuliuqi0126/PMCS-launcher/main/updates/latest.json';
+const { downloadFile, measureDownload } = require('./http');
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
@@ -25,7 +26,7 @@ function compareVersions(a, b) {
   return 0;
 }
 
-function createUpdater({ app, shell, tasks }) {
+function createUpdater({ app, shell, tasks, getManifestUrl }) {
   let cached = null;
   let checkedAt = 0;
   let pending = null;
@@ -34,27 +35,85 @@ function createUpdater({ app, shell, tasks }) {
     return app.getVersion();
   }
 
-  async function fetchLatest() {
-    const response = await fetch(RELEASE_API, {
-      headers: {
-        Accept: 'application/vnd.github+json',
-        'User-Agent': `PMCS-launcher/${currentVersion()}`,
-      },
-      signal: AbortSignal.timeout(9000),
+  function sourceLabel(url) {
+    try {
+      const host = new URL(url).hostname.toLowerCase();
+      if (host.includes('github')) return 'GitHub';
+      if (host.includes('r2.dev') || host.includes('cloudflare')) return 'Cloudflare R2';
+      return host;
+    } catch (_) { return '下载源'; }
+  }
+
+  async function fetchManifest(url) {
+    if (!url) return null;
+    const response = await fetch(url, {
+      headers: { 'User-Agent': `PMCS-launcher/${currentVersion()}`, Accept: 'application/json' },
+      signal: AbortSignal.timeout(6000),
     });
-    if (!response.ok) throw new Error(`GitHub Release 请求失败（HTTP ${response.status}）`);
+    if (!response.ok) throw new Error(`清单请求失败（HTTP ${response.status}）`);
     const data = await response.json();
-    const setup = Array.isArray(data.assets)
-      ? data.assets.find((asset) => /Setup\.exe$/i.test(asset.name)) || data.assets.find((asset) => /\.exe$/i.test(asset.name))
-      : null;
+    const asset = Array.isArray(data.assets) ? data.assets[0] : null;
+    const urls = [...new Set([...(asset?.urls || []), asset?.url].filter(Boolean))];
+    if (!data.version || !urls.length) throw new Error('清单格式无效');
     return {
-      latest: String(data.tag_name || data.name || '').replace(/^v/i, ''),
-      name: String(data.name || ''),
-      url: String(data.html_url || RELEASE_PAGE),
-      publishedAt: data.published_at || '',
-      notes: String(data.body || '').slice(0, 5000),
-      asset: setup ? { name: setup.name, size: setup.size, url: setup.browser_download_url, digest: setup.digest || '' } : null,
+      latest: String(data.version).replace(/^v/i, ''),
+      name: String(data.name || 'PMCS launcher 更新'),
+      url: String(data.url || RELEASE_PAGE),
+      publishedAt: data.publishedAt || '',
+      notes: String(data.notes || '').slice(0, 5000),
+      asset: {
+        name: String(asset.name || ''),
+        size: Number(asset.size) || 0,
+        url: urls[0],
+        urls,
+        digest: String(asset.sha256 || '').startsWith('sha256:') ? asset.sha256 : (asset.sha256 ? `sha256:${asset.sha256}` : ''),
+      },
     };
+  }
+
+  async function fetchLatest() {
+    const manifestUrls = [...new Set([getManifestUrl?.(), DEFAULT_MANIFEST_URL].filter(Boolean))];
+    const [apiResult, ...manifestResults] = await Promise.allSettled([
+      (async () => {
+        const response = await fetch(RELEASE_API, {
+          headers: {
+            Accept: 'application/vnd.github+json',
+            'User-Agent': `PMCS-launcher/${currentVersion()}`,
+          },
+          signal: AbortSignal.timeout(9000),
+        });
+        if (!response.ok) throw new Error(`GitHub Release 请求失败（HTTP ${response.status}）`);
+        const data = await response.json();
+        const setup = Array.isArray(data.assets)
+          ? data.assets.find((asset) => /Setup\.exe$/i.test(asset.name)) || data.assets.find((asset) => /\.exe$/i.test(asset.name))
+          : null;
+        return {
+          latest: String(data.tag_name || data.name || '').replace(/^v/i, ''),
+          name: String(data.name || ''),
+          url: String(data.html_url || RELEASE_PAGE),
+          publishedAt: data.published_at || '',
+          notes: String(data.body || '').slice(0, 5000),
+          asset: setup ? { name: setup.name, size: setup.size, url: setup.browser_download_url, urls: [setup.browser_download_url], digest: setup.digest || '' } : null,
+        };
+      })(),
+      ...manifestUrls.map((url) => fetchManifest(url)),
+    ]);
+    const candidates = [apiResult, ...manifestResults]
+      .filter((item) => item.status === 'fulfilled' && item.value)
+      .map((item) => item.value)
+      .sort((a, b) => compareVersions(b.latest, a.latest));
+    if (!candidates.length) throw new Error('GitHub 与镜像清单均不可用');
+    const best = { ...candidates[0] };
+    // 同一版本合并所有下载地址；清单源优先，GitHub 作为回退。
+    if (best.asset) {
+      const urls = [];
+      for (const item of candidates) {
+        if (compareVersions(item.latest, best.latest) !== 0 || !item.asset) continue;
+        for (const url of item.asset.urls || [item.asset.url]) if (url && !urls.includes(url)) urls.push(url);
+      }
+      best.asset = { ...best.asset, urls, url: urls[0] };
+    }
+    return best;
   }
 
   function state(data, error = '') {
@@ -95,12 +154,17 @@ function createUpdater({ app, shell, tasks }) {
   async function download() {
     const data = await check({ force: true });
     if (!data.available) throw new Error('当前已是最新版本');
-    if (!data.asset?.url) throw new Error('新版本没有可用的安装包');
+    const assetUrls = [...new Set([...(data.asset?.urls || []), data.asset?.url].filter(Boolean))];
+    if (!assetUrls.length) throw new Error('新版本没有可用的安装包');
     const destination = path.join(app.getPath('temp'), data.asset.name || `PMCS-${data.latest}-Setup.exe`);
-    const task = tasks?.start({ title: `下载 PMCS launcher ${data.latest}`, kind: 'update', stage: '连接 GitHub' });
+    const task = tasks?.start({ title: `下载 PMCS launcher ${data.latest}`, kind: 'update', stage: '测速选择更新源' });
+    const probes = await Promise.allSettled(assetUrls.map(async (url) => ({ url, ...(await measureDownload(url, { maxBytes: 64 * 1024, timeout: 4000 })) })));
+    const ordered = probes.filter((item) => item.status === 'fulfilled' && item.value.bytes > 16 * 1024).map((item) => item.value).sort((a, b) => b.bytesPerSecond - a.bytesPerSecond).map((item) => item.url);
+    const downloadUrls = ordered.length ? ordered : assetUrls;
+    if (task) task.update({ stage: '下载更新包', detail: `更新源：${sourceLabel(downloadUrls[0])}` });
     try {
       const digest = String(data.asset.digest || '');
-      await downloadFile(data.asset.url, destination, {
+      await downloadFile(downloadUrls, destination, {
         size: data.asset.size,
         sha256: digest.startsWith('sha256:') ? digest.slice(7) : undefined,
         skipSourceProbe: true,
