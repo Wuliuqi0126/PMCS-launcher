@@ -10,6 +10,8 @@ const INVOKE_CHANNELS = new Set([
   'clipboard:write',
   'speedtest:run',
   'updater:check',
+  'updater:download',
+  'updater:install',
   'updater:open',
   'app:openPath',
   'app:pickDirectory',

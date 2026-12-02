@@ -1304,6 +1304,10 @@ function bindGlobalEvents() {
       await saveConfig({ gameLanguage: event.target.value });
       toast('游戏语言已更新', event.target.value === 'auto' ? '启动时不会修改 options.txt' : '将在下次启动游戏前写入实例设置', 'info');
     }
+    if (event.target.id === 'auto-check-updates') {
+      await saveConfig({ autoCheckUpdates: event.target.value === 'on' });
+      toast('更新检测设置已保存', event.target.value === 'on' ? '启动时会自动检测新版本' : '启动时不再自动检测，可手动点击更新按钮', 'info');
+    }
     if (event.target.id === 'close-action') {
       await saveConfig({ closeAction: event.target.value });
       toast('关闭行为已更新', event.target.value === 'ask' ? '下次关闭窗口时会再次询问' : event.target.value === 'tray' ? '关闭窗口时将直接最小化到托盘' : '关闭窗口时将直接退出启动器', 'info');

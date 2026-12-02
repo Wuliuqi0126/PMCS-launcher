@@ -6,9 +6,17 @@
  */
 export const CHANGELOG = [
   {
+    version: '2.21.0',
+    title: '自动更新',
+    current: true,
+    items: [
+      '启动后自动检测 GitHub 新版本并弹出下载提示。',
+      '内置下载任务、SHA-256 校验和安装后清理。',
+    ],
+  },
+  {
     version: '2.20.1',
     title: '公告红点',
-    current: true,
     items: [
       '读取公告后红点立即消失。',
     ],
