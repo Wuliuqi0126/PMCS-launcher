@@ -12,6 +12,7 @@ const INVOKE_CHANNELS = new Set([
   'updater:check',
   'updater:download',
   'updater:install',
+  'updater:reveal',
   'updater:open',
   'app:openPath',
   'app:pickDirectory',

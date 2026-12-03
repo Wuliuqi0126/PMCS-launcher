@@ -1,28 +1,28 @@
 {
-  "version": "2.24.3",
-  "name": "PMCS launcher 2.24.3",
-  "publishedAt": "2026-12-03T09:44:43.601Z",
-  "url": "https://github.com/Wuliuqi0126/PMCS-launcher-releases/releases/tag/v2.24.3",
-  "notes": "PMCS launcher 2.24.3 更新",
+  "version": "2.24.4",
+  "name": "PMCS launcher 2.24.4",
+  "publishedAt": "2026-12-03T09:56:37.653Z",
+  "url": "https://github.com/Wuliuqi0126/PMCS-launcher-releases/releases/tag/v2.24.4",
+  "notes": "PMCS launcher 2.24.4 更新",
   "assets": [
     {
-      "name": "PMCSLauncher-2.24.3-Setup.exe",
-      "size": 199780030,
-      "sha256": "652919b8d85c4690b3206d1dab64e9259cad3da5bab4ecc5d945ac93aba335c1",
+      "name": "PMCSLauncher-2.24.4-Setup.exe",
+      "size": 199780310,
+      "sha256": "ad959e402b4f5da4d52390ac810ccb2491136b05b4347fe963c7b6059d8c3c69",
       "urls": [
-        "https://ghfast.top/https://github.com/Wuliuqi0126/PMCS-launcher-releases/releases/download/v2.24.3/PMCSLauncher-2.24.3-Setup.exe",
-        "https://gh-proxy.com/https://github.com/Wuliuqi0126/PMCS-launcher-releases/releases/download/v2.24.3/PMCSLauncher-2.24.3-Setup.exe",
-        "https://github.com/Wuliuqi0126/PMCS-launcher-releases/releases/download/v2.24.3/PMCSLauncher-2.24.3-Setup.exe"
+        "https://ghfast.top/https://github.com/Wuliuqi0126/PMCS-launcher-releases/releases/download/v2.24.4/PMCSLauncher-2.24.4-Setup.exe",
+        "https://gh-proxy.com/https://github.com/Wuliuqi0126/PMCS-launcher-releases/releases/download/v2.24.4/PMCSLauncher-2.24.4-Setup.exe",
+        "https://github.com/Wuliuqi0126/PMCS-launcher-releases/releases/download/v2.24.4/PMCSLauncher-2.24.4-Setup.exe"
       ]
     },
     {
-      "name": "PMCSLauncher-2.24.3-Portable.zip",
-      "size": 199717030,
-      "sha256": "74593b075cb856f83af89951c079ff9c3f610fea9653d541a513af93e94fc74d",
+      "name": "PMCSLauncher-2.24.4-Portable.zip",
+      "size": 199717310,
+      "sha256": "7027a1ce4637f993ff499f26d78b796aec163ab67fe97f0e26a62673ae64a738",
       "urls": [
-        "https://ghfast.top/https://github.com/Wuliuqi0126/PMCS-launcher-releases/releases/download/v2.24.3/PMCSLauncher-2.24.3-Portable.zip",
-        "https://gh-proxy.com/https://github.com/Wuliuqi0126/PMCS-launcher-releases/releases/download/v2.24.3/PMCSLauncher-2.24.3-Portable.zip",
-        "https://github.com/Wuliuqi0126/PMCS-launcher-releases/releases/download/v2.24.3/PMCSLauncher-2.24.3-Portable.zip"
+        "https://ghfast.top/https://github.com/Wuliuqi0126/PMCS-launcher-releases/releases/download/v2.24.4/PMCSLauncher-2.24.4-Portable.zip",
+        "https://gh-proxy.com/https://github.com/Wuliuqi0126/PMCS-launcher-releases/releases/download/v2.24.4/PMCSLauncher-2.24.4-Portable.zip",
+        "https://github.com/Wuliuqi0126/PMCS-launcher-releases/releases/download/v2.24.4/PMCSLauncher-2.24.4-Portable.zip"
       ]
     }
   ]

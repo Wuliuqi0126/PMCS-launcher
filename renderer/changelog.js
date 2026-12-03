@@ -6,9 +6,17 @@
  */
 export const CHANGELOG = [
   {
+    version: '2.24.4',
+    title: '更新安装修复',
+    current: true,
+    items: [
+      '修复立即安装不运行安装程序。',
+      '更新包保存到启动器目录 updates，并支持打开位置。',
+    ],
+  },
+  {
     version: '2.24.3',
     title: 'CurseForge 整合包入口',
-    current: true,
     items: [
       'CurseForge 整合包改为查看页面，避免误点安装失败。',
     ],

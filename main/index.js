@@ -340,6 +340,7 @@ function registerIpc() {
   ipcMain.handle('updater:check', (_event, options) => updater.check(options || {}));
   ipcMain.handle('updater:download', () => updater.download());
   ipcMain.handle('updater:install', (_event, file) => updater.install(file));
+  ipcMain.handle('updater:reveal', (_event, file) => updater.reveal(file));
   ipcMain.handle('updater:open', () => updater.openRelease());
 
   ipcMain.handle('clipboard:write', (_event, text) => {

@@ -156,12 +156,25 @@ function createUpdater({ app, shell, tasks, getManifestUrl, onInstallStart }) {
     return pending;
   }
 
+  function updateDir() {
+    const base = process.env.PORTABLE_EXECUTABLE_DIR || path.dirname(app.getPath('exe'));
+    const candidate = path.join(base, 'updates');
+    try {
+      fs.mkdirSync(candidate, { recursive: true });
+      return candidate;
+    } catch (_) {
+      const fallback = path.join(app.getPath('userData'), 'updates');
+      fs.mkdirSync(fallback, { recursive: true });
+      return fallback;
+    }
+  }
+
   async function download() {
     const data = await check({ force: true });
     if (!data.available) throw new Error('当前已是最新版本');
     const assetUrls = [...new Set([...(data.asset?.urls || []), data.asset?.url].filter(Boolean))];
     if (!assetUrls.length) throw new Error('新版本没有可用的安装包');
-    const destination = path.join(app.getPath('temp'), data.asset.name || `PMCS-${data.latest}-Setup.exe`);
+    const destination = path.join(updateDir(), data.asset.name || `PMCS-${data.latest}-Setup.exe`);
     const task = tasks?.start({ title: `下载 PMCS launcher ${data.latest}`, kind: 'update', stage: '测速选择更新源' });
     const probes = await Promise.allSettled(assetUrls.map(async (url) => ({ url, ...(await measureDownload(url, { maxBytes: 64 * 1024, timeout: 4000 })) })));
     const ordered = probes.filter((item) => item.status === 'fulfilled' && item.value.bytes > 16 * 1024).map((item) => item.value).sort((a, b) => b.bytesPerSecond - a.bytesPerSecond).map((item) => item.url);
@@ -194,14 +207,14 @@ function createUpdater({ app, shell, tasks, getManifestUrl, onInstallStart }) {
     const target = String(file || '');
     if (!target || !/PMCS.*Setup\.exe$/i.test(path.basename(target))) throw new Error('更新包无效');
     if (!fs.existsSync(target)) throw new Error('更新包不存在，请重新下载');
-    const installDir = process.env.PORTABLE_EXECUTABLE_DIR || path.dirname(app.getPath('exe'));
     if (onInstallStart) onInstallStart();
     const quote = (value) => `'${String(value).replace(/'/g, "''")}'`;
     const script = [
       `$target = ${quote(target)}`,
-      `$installDir = ${quote(installDir)}`,
-      '$p = Start-Process -FilePath $target -ArgumentList @("/S", "/D=$installDir") -Wait -PassThru',
-      'Start-Sleep -Milliseconds 500',
+      'Start-Sleep -Milliseconds 1800',
+      '$p = Start-Process -FilePath $target -PassThru',
+      '$p.WaitForExit()',
+      'Start-Sleep -Milliseconds 800',
       'Remove-Item -LiteralPath $target -Force -ErrorAction SilentlyContinue',
     ].join('; ');
     const child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', script], {
@@ -210,8 +223,15 @@ function createUpdater({ app, shell, tasks, getManifestUrl, onInstallStart }) {
       windowsHide: true,
     });
     child.unref();
-    setTimeout(() => app.quit(), 1500);
-    return { ok: true, installDir };
+    setTimeout(() => app.quit(), 900);
+    return { ok: true, installDir: path.dirname(target) };
+  }
+
+  async function reveal(file) {
+    const target = String(file || '');
+    if (!target || !fs.existsSync(target)) throw new Error('安装包不存在，请重新下载');
+    shell.showItemInFolder(target);
+    return true;
   }
 
   async function openRelease() {
@@ -220,7 +240,7 @@ function createUpdater({ app, shell, tasks, getManifestUrl, onInstallStart }) {
     return true;
   }
 
-  return { check, download, install, openRelease, currentVersion };
+  return { check, download, install, reveal, openRelease, currentVersion };
 }
 
 module.exports = { createUpdater, compareVersions, RELEASE_PAGE };
