@@ -28,7 +28,7 @@ function createModpacks({ store, installer, tasks }) {
     let temp = null;
     try {
       task.update({ stage: '查找整合包版本', percent: 4, detail: projectId });
-      if (source !== 'modrinth') throw new Error('CurseForge 整合包暂只支持下载，请在文件页手动导入；Modrinth 整合包可直接安装');
+      if (source !== 'modrinth') throw new Error('CurseForge 整合包暂不支持自动安装，请打开项目页面下载后手动安装，或选择 Modrinth 版本');
       const versions = await fetchJson(`${api(mirror)}/project/${encodeURIComponent(projectId)}/version`, { timeout: 30000, retries: 2 });
       const version = (versions || []).find((item) => (item.files || []).some((file) => /\.mrpack$/i.test(file.filename || '')));
       if (!version) throw new Error('没有找到 .mrpack 整合包文件');

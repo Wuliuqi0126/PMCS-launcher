@@ -6,9 +6,16 @@
  */
 export const CHANGELOG = [
   {
+    version: '2.24.3',
+    title: 'CurseForge 整合包入口',
+    current: true,
+    items: [
+      'CurseForge 整合包改为查看页面，避免误点安装失败。',
+    ],
+  },
+  {
     version: '2.24.2',
     title: '更新安装修复',
-    current: true,
     items: [
       '修复点击立即安装无反应。',
       '安装更新时不再结束正在运行的游戏。',
