@@ -496,7 +496,11 @@ async function installModpack(projectId, source = 'modrinth') {
       state.selectedInstanceId = result.instance.id;
       state.mods.instanceId = result.instance.id;
     }
-    toast('整合包安装完成', `${result?.instance?.name || '新实例'} · ${result?.count || 0} 个文件`, 'success', 9000);
+    if (result?.missing?.length) {
+      toast('整合包部分完成', `${result.instance?.name || '新实例'}：${result.missing.length} 个文件不允许第三方下载，请按 mods/.oasis-missing-downloads.json 手动补充`, 'error', 15000);
+    } else {
+      toast('整合包安装完成', `${result?.instance?.name || '新实例'} · ${result?.count || 0} 个文件`, 'success', 9000);
+    }
   } catch (err) {
     toast('整合包安装失败', source === 'curseforge' ? 'CurseForge 整合包暂不支持自动安装，请打开项目页面下载后手动安装，或选择 Modrinth 版本。' : cleanError(err), 'error', 12000);
   } finally {

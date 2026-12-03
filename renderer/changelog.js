@@ -6,9 +6,17 @@
  */
 export const CHANGELOG = [
   {
+    version: '2.25.2',
+    title: 'CurseForge 受限文件',
+    current: true,
+    items: [
+      '受限文件不再导致整合包整体失败。',
+      '缺失清单写入实例 mods 目录，便于手动补充。',
+    ],
+  },
+  {
     version: '2.25.1',
     title: '更新下载节点',
-    current: true,
     items: [
       '更新下载自动跟随系统代理和 VPN。',
       '按当前网络实测速度选择最快节点。',

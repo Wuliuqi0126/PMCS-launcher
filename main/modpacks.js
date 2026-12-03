@@ -82,6 +82,7 @@ function createModpacks({ store, installer, tasks }) {
     }
     const manifestFiles = Array.isArray(manifest.files) ? manifest.files.filter((item) => item.required !== false) : [];
     const installedMods = {};
+    const missing = [];
     for (let i = 0; i < manifestFiles.length; i += 1) {
       const item = manifestFiles[i];
       const projectID = String(item.projectID || '');
@@ -90,8 +91,12 @@ function createModpacks({ store, installer, tasks }) {
       task.update({ stage: '下载整合包内容', percent: 40 + (i / Math.max(1, manifestFiles.length)) * 55, detail: `文件 ${i + 1} / ${manifestFiles.length}` });
       const fileData = await fetchJson(`${CF_MCIM}/mods/${encodeURIComponent(projectID)}/files/${encodeURIComponent(fileID)}`, { timeout: 20000, retries: 2 });
       const file = fileData.data || fileData;
-      if (!file.downloadUrl) throw new Error(`CurseForge 文件 ${file.fileName || fileID} 不允许第三方下载`);
       const filename = sanitizeFileName(file.fileName || `${projectID}-${fileID}.jar`, `${projectID}.jar`);
+      if (!file.downloadUrl) {
+        missing.push({ projectID, fileID, filename });
+        count += 1;
+        continue;
+      }
       const dest = path.join(root, 'mods', filename);
       ensureDir(path.dirname(dest));
       await downloadFile(file.downloadUrl, dest, {
@@ -105,8 +110,9 @@ function createModpacks({ store, installer, tasks }) {
       count += 1;
     }
     if (Object.keys(installedMods).length) writeJson(path.join(root, 'mods', '.oasis-mods.json'), { version: 1, mods: installedMods });
-    task.done({ stage: '整合包安装完成', detail: `${count} 个文件` });
-    return { ok: true, instance: store.getInstance(instance.id), count };
+    if (missing.length) writeJson(path.join(root, 'mods', '.oasis-missing-downloads.json'), { version: 1, files: missing });
+    task.done({ stage: missing.length ? `需要手动补充 ${missing.length} 个文件` : '整合包安装完成', detail: missing.length ? '详见实例 mods/.oasis-missing-downloads.json' : `${count} 个文件` });
+    return { ok: true, instance: store.getInstance(instance.id), count, missing };
   }
 
   async function install(projectId, options = {}) {
