@@ -77,6 +77,7 @@ const INVOKE_CHANNELS = new Set([
   'mods:install',
   'mods:installed',
   'modpacks:install',
+  'modpacks:import',
   'mods:toggle',
   'mods:remove',
   'mods:openFolder',

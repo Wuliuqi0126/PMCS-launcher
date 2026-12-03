@@ -95,6 +95,9 @@ async function runAction(action, el, event) {
       case 'update-open-folder':
         await api.invoke('updater:reveal', el.dataset.path || '');
         break;
+      case 'import-modpack':
+        await importModpack();
+        break;
       case 'open-task-center':
         openTaskCenter();
         break;

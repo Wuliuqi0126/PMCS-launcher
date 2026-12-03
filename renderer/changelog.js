@@ -6,9 +6,17 @@
  */
 export const CHANGELOG = [
   {
+    version: '2.25.0',
+    title: 'CurseForge 整合包',
+    current: true,
+    items: [
+      '支持 CurseForge 整合包一键安装。',
+      '支持导入本地 .mrpack 和 CurseForge 整合包 zip。',
+    ],
+  },
+  {
     version: '2.24.4',
     title: '更新安装修复',
-    current: true,
     items: [
       '修复立即安装不运行安装程序。',
       '更新包保存到启动器目录 updates，并支持打开位置。',

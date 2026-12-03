@@ -587,6 +587,15 @@ function registerIpc() {
   });
   ipcMain.handle('mods:installed', async (_event, instanceId, module) => mods.listInstalled(String(instanceId), module || 'mods'));
   ipcMain.handle('modpacks:install', async (_event, payload) => modpacks.install(String(payload?.projectId || ''), { source: payload?.source, mirror: payload?.mirror }));
+  ipcMain.handle('modpacks:import', async () => {
+    const result = await dialog.showOpenDialog(mainWindow, {
+      title: '导入整合包',
+      properties: ['openFile'],
+      filters: [{ name: 'Minecraft 整合包', extensions: ['mrpack', 'zip'] }],
+    });
+    if (result.canceled || !result.filePaths?.[0]) return null;
+    return modpacks.importLocal(result.filePaths[0]);
+  });
   ipcMain.handle('task:pause', async (_event, taskId) => tasks.pause(String(taskId)));
   ipcMain.handle('task:resume', async (_event, taskId) => tasks.resume(String(taskId)));
   ipcMain.handle('task:cancel', async (_event, taskId) => tasks.cancel(String(taskId)));

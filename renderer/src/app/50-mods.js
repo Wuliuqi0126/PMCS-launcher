@@ -66,6 +66,7 @@ function renderModsRoute() {
         <div><strong>${isShader ? '聚合光影库' : isModpack ? '聚合整合包库' : isResourcepack ? '聚合材质包库' : '聚合模组库'}</strong></div>
       </div>
       <div class="mods-source-actions">
+        ${isModpack ? `<button class="btn btn-secondary btn-sm" data-action="import-modpack">${icon('upload', 13)} 导入整合包</button>` : ''}
         <label class="mods-mirror-toggle" title="CurseForge 始终通过 MCIM；Modrinth 可切换直连"><input type="checkbox" id="mods-mirror" ${state.mods.mirror === 'mcim' ? 'checked' : ''}> MCIM 国内镜像</label>
       </div>
     </div>
@@ -233,8 +234,6 @@ function modCard(mod) {
   const isResourcepack = state.mods.module === 'resourcepacks';
   const tags = [...new Set((mod.categories || []).filter((c) => !['fabric', 'forge', 'neoforge', 'quilt', 'client', 'server'].includes(c)))].slice(0, 3);
   const action = isModpack ? 'install-modpack' : isShader ? 'install-shader' : 'install-mod';
-  const curseforgeModpack = isModpack && mod.source === 'curseforge';
-  const curseforgeUrl = `https://www.curseforge.com/minecraft/modpacks/${encodeURIComponent(mod.slug || mod.projectId || '')}`;
   const moduleName = isModpack ? 'modpacks' : isShader ? 'shaders' : isResourcepack ? 'resourcepacks' : 'mods';
   return `<article class="mod-card">
     <div class="mod-head">
@@ -252,11 +251,9 @@ function modCard(mod) {
         <span class="mod-stat">${icon('download', 12)} ${h(formatNumber(mod.downloads))}</span>
         <span class="mod-stat">${icon('star', 12)} ${h(formatNumber(mod.follows))}</span>
       </div>
-      ${curseforgeModpack
-        ? `<button class="btn btn-sm btn-ghost" data-action="external" data-url="${h(curseforgeUrl)}">${icon('external', 12)} 查看页面</button>`
-        : `<button class="btn btn-sm ${installed ? 'btn-ghost' : 'btn-secondary'}" data-action="${action}" data-id="${h(mod.projectId)}" data-source="${h(mod.source || 'modrinth')}" data-module="${moduleName}" ${installed || installing ? 'disabled' : ''}>
+      <button class="btn btn-sm ${installed ? 'btn-ghost' : 'btn-secondary'}" data-action="${action}" data-id="${h(mod.projectId)}" data-source="${h(mod.source || 'modrinth')}" data-module="${moduleName}" ${installed || installing ? 'disabled' : ''}>
         ${installing ? '<span class="spinner light"></span> 安装中' : installed ? `${icon('check', 12)} 已安装` : `${icon('download', 12)} ${isModpack ? '安装整合包' : isShader ? '安装光影' : isResourcepack ? '安装材质包' : '安装'}`}
-      </button>`}
+      </button>
     </div>
   </article>`;
 }
@@ -468,6 +465,23 @@ async function installMod(projectId, source = 'modrinth', module = state.mods.mo
   } finally {
     state.modInstalling.delete(projectId);
     paintModsContent();
+  }
+}
+
+async function importModpack() {
+  try {
+    const result = await api.invoke('modpacks:import');
+    if (!result) return;
+    await reloadBoot(false);
+    if (result?.instance?.id) {
+      state.selectedInstanceId = result.instance.id;
+      state.mods.instanceId = result.instance.id;
+    }
+    toast('整合包导入完成', `${result?.instance?.name || '新实例'} · ${result?.count || 0} 个文件`, 'success', 9000);
+    state.mods.tab = 'installed';
+    paintModsContent();
+  } catch (err) {
+    toast('整合包导入失败', cleanError(err), 'error', 12000);
   }
 }
 
@@ -1142,4 +1156,3 @@ async function refreshResourceShare(force = false) {
     paintSharePanel();
   }
 }
-
