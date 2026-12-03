@@ -9,7 +9,7 @@ const DEFAULT_MANIFEST_URLS = [
   'https://ghfast.top/https://raw.githubusercontent.com/Wuliuqi0126/PMCS-launcher/main/updates/latest.json',
   'https://gh-proxy.com/https://raw.githubusercontent.com/Wuliuqi0126/PMCS-launcher/main/updates/latest.json',
 ];
-const { downloadFile, measureDownload } = require('./http');
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
@@ -29,6 +29,82 @@ function compareVersions(a, b) {
     if (typeof x === 'string' && typeof y === 'string' && x !== y) return x < y ? -1 : 1;
   }
   return 0;
+}
+
+function proxyFetch(url, options = {}) {
+  try {
+    const electron = require('electron');
+    if (electron?.net?.fetch) return electron.net.fetch(url, options);
+  } catch (_) { /* fall back to Node fetch */ }
+  return fetch(url, options);
+}
+
+async function probeUrl(url, timeout = 5000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeout);
+  const started = Date.now();
+  try {
+    const response = await proxyFetch(url, {
+      headers: { Range: 'bytes=0-65535', 'User-Agent': 'PMCSLauncher-update-probe' },
+      signal: controller.signal,
+      redirect: 'follow',
+    });
+    if (!response.ok && response.status !== 206) throw new Error(`HTTP ${response.status}`);
+    let bytes = 0;
+    let firstByteMs = null;
+    const reader = response.body?.getReader();
+    if (!reader) throw new Error('无响应体');
+    while (bytes < 64 * 1024) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (firstByteMs == null) firstByteMs = Date.now() - started;
+      bytes += value?.byteLength || 0;
+    }
+    try { await reader.cancel(); } catch (_) { /* ignore */ }
+    const elapsed = Math.max(1, Date.now() - started);
+    return { url, ok: bytes > 16 * 1024, bytes, firstByteMs: firstByteMs ?? elapsed, bytesPerSecond: Math.round(bytes / (elapsed / 1000)) };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function downloadViaFetch(url, destination, options = {}) {
+  const controller = new AbortController();
+  const signal = options.signal;
+  const onAbort = () => controller.abort();
+  if (signal) signal.addEventListener('abort', onAbort, { once: true });
+  const response = await proxyFetch(url, { signal: controller.signal, redirect: 'follow', headers: { 'User-Agent': 'PMCSLauncher-update' } });
+  if (!response.ok && response.status !== 206) throw new Error(`HTTP ${response.status}`);
+  const total = Number(response.headers.get('content-length')) || Number(options.size) || 0;
+  const temp = `${destination}.part`;
+  const hash = crypto.createHash('sha256');
+  const handle = await require('fs/promises').open(temp, 'w');
+  let downloaded = 0;
+  try {
+    const reader = response.body.getReader();
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value?.byteLength) continue;
+      await handle.write(Buffer.from(value));
+      hash.update(Buffer.from(value));
+      downloaded += value.byteLength;
+      if (options.onProgress) options.onProgress({ downloaded, total, percent: total ? Math.min(99, downloaded / total * 100) : 0 });
+    }
+  } finally {
+    await handle.close();
+    if (signal) signal.removeEventListener('abort', onAbort);
+  }
+  if (options.size && downloaded !== Number(options.size)) throw new Error('更新包大小不匹配');
+  if (options.sha256) {
+    const actual = hash.digest('hex');
+    if (actual.toLowerCase() !== String(options.sha256).toLowerCase()) throw new Error('更新包 SHA-256 校验失败');
+  }
+  await require('fs/promises').rename(temp, destination).catch(async () => {
+    await require('fs/promises').rm(destination, { force: true });
+    await require('fs/promises').rename(temp, destination);
+  });
+  return { url, size: downloaded };
 }
 
 function createUpdater({ app, shell, tasks, getManifestUrl, onInstallStart }) {
@@ -51,7 +127,7 @@ function createUpdater({ app, shell, tasks, getManifestUrl, onInstallStart }) {
 
   async function fetchManifest(url) {
     if (!url) return null;
-    const response = await fetch(url, {
+    const response = await proxyFetch(url, {
       headers: { 'User-Agent': `PMCS-launcher/${currentVersion()}`, Accept: 'application/json' },
       signal: AbortSignal.timeout(6000),
     });
@@ -80,7 +156,7 @@ function createUpdater({ app, shell, tasks, getManifestUrl, onInstallStart }) {
     const manifestUrls = [...new Set([getManifestUrl?.(), ...DEFAULT_MANIFEST_URLS].filter(Boolean))];
     const [apiResult, ...manifestResults] = await Promise.allSettled([
       (async () => {
-        const response = await fetch(RELEASE_API, {
+        const response = await proxyFetch(RELEASE_API, {
           headers: {
             Accept: 'application/vnd.github+json',
             'User-Agent': `PMCS-launcher/${currentVersion()}`,
@@ -176,25 +252,35 @@ function createUpdater({ app, shell, tasks, getManifestUrl, onInstallStart }) {
     if (!assetUrls.length) throw new Error('新版本没有可用的安装包');
     const destination = path.join(updateDir(), data.asset.name || `PMCS-${data.latest}-Setup.exe`);
     const task = tasks?.start({ title: `下载 PMCS launcher ${data.latest}`, kind: 'update', stage: '测速选择更新源' });
-    const probes = await Promise.allSettled(assetUrls.map(async (url) => ({ url, ...(await measureDownload(url, { maxBytes: 64 * 1024, timeout: 4000 })) })));
-    const ordered = probes.filter((item) => item.status === 'fulfilled' && item.value.bytes > 16 * 1024).map((item) => item.value).sort((a, b) => b.bytesPerSecond - a.bytesPerSecond).map((item) => item.url);
+    const probes = await Promise.allSettled(assetUrls.map((url) => probeUrl(url, 5000)));
+    const ordered = probes.filter((item) => item.status === 'fulfilled' && item.value.ok).map((item) => item.value).sort((a, b) => b.bytesPerSecond - a.bytesPerSecond).map((item) => item.url);
     const downloadUrls = ordered.length ? ordered : assetUrls;
     if (task) task.update({ stage: '下载更新包', detail: `更新源：${sourceLabel(downloadUrls[0])}` });
     try {
       const digest = String(data.asset.digest || '');
-      await downloadFile(downloadUrls, destination, {
-        size: data.asset.size,
-        sha256: digest.startsWith('sha256:') ? digest.slice(7) : undefined,
-        skipSourceProbe: true,
-        segmentThreshold: 4 * 1024 * 1024,
-        onProgress: (progress) => task?.update({
-          stage: '下载更新包',
-          percent: progress.percent || 0,
-          downloaded: progress.downloaded || 0,
-          total: progress.total || data.asset.size || 0,
-          detail: data.asset.name,
-        }),
-      });
+      let lastError;
+      for (const url of downloadUrls) {
+        try {
+          await downloadViaFetch(url, destination, {
+            size: data.asset.size,
+            sha256: digest.startsWith('sha256:') ? digest.slice(7) : undefined,
+            signal: task?.signal,
+            onProgress: (progress) => task?.update({
+              stage: '下载更新包',
+              percent: progress.percent || 0,
+              downloaded: progress.downloaded || 0,
+              total: progress.total || data.asset.size || 0,
+              detail: `${sourceLabel(url)} · ${data.asset.name}`,
+            }),
+          });
+          lastError = null;
+          break;
+        } catch (err) {
+          lastError = err;
+          if (err?.name === 'AbortError') throw err;
+        }
+      }
+      if (lastError) throw lastError;
       task?.done({ stage: '更新包下载完成', percent: 100, detail: destination });
       return { path: destination, version: data.latest, size: data.asset.size || 0 };
     } catch (err) {
