@@ -18,7 +18,9 @@
     "test:unit": "node --test \"test/*.test.js\"",
     "check": "npm run lint && npm test && node scripts/check-changelog.js",
     "build:app": "node scripts/build-app.js",
-    "update:manifest": "node scripts/make-update-manifest.js"
+    "update:manifest": "node scripts/make-update-manifest.js",
+    "clean": "node scripts/cleanup.js",
+    "postversion": "node scripts/cleanup.js"
   },
   "dependencies": {
     "adm-zip": "^0.6.1",
