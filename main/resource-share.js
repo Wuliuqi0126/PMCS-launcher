@@ -240,14 +240,6 @@ function createResourceShare({ app, store, accounts, invite, onUpdate }) {
     return entry;
   }
 
-  function fileFor(shareKey, kind, name) {
-    const share = shares.get(String(shareKey || ''));
-    if (!share) throw new Error('资源共享已过期，请刷新');
-    const file = share.files.find((item) => item.kind === kind && item.name === name);
-    if (!file) throw new Error('主机没有共享这个文件');
-    return { share, file };
-  }
-
   async function download({ shareKey, instanceId, kind, names }) {
     const instance = store.getInstance(String(instanceId || ''));
     if (!instance) throw new Error('请选择要导入的实例');

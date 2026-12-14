@@ -695,17 +695,3 @@ async function copyLanText(text) {
   }
 }
 
-// ==== SETTINGS / ACCOUNT ====
-
-function sourceTestSummary() {
-  const test = state.sourceTest;
-  if (!test) return '自动模式会并行测试官方和 BMCLAPI，并按 meta / assets / libraries 分别选择最快的源。';
-  if (test.loading) return '正在测试下载速度，请稍候…';
-  if (test.error) return `测速失败：${test.error}`;
-  const sources = test.sources || test;
-  const labels = { official: '官方', bmclapi: 'BMCLAPI', fmm: 'FastMinecraftMirror' };
-  const recommended = labels[test.recommended] || '官方';
-  const parts = Object.keys(labels).map((key) => `${labels[key]} ${sourceSpeedText(sources[key])}`);
-  return `${parts.join(' · ')} · 建议：${recommended}${test.current === 'auto' ? ` · 当前自动使用：${test.activeLabel || recommended}` : ''}`;
-}
-

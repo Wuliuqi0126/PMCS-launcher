@@ -1,5 +1,18 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
+import { InstancesPage } from './views/InstancesPage.jsx';
+import { HomePage } from './views/HomePage.jsx';
+import { SettingsPage } from './views/SettingsPage.jsx';
+import { VersionsPage } from './views/VersionsPage.jsx';
+
+function escapeHtml(value) {
+  return String(value == null ? '' : value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 function Splash() {
   return (
@@ -117,13 +130,83 @@ function Sidebar() {
   );
 }
 
+class ViewErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { error: null };
+  }
+
+  static getDerivedStateFromError(error) {
+    return { error };
+  }
+
+  render() {
+    if (!this.state.error) return this.props.children;
+    return (
+      <div className="empty-state" data-react-view="error">
+        <div className="empty-icon">!</div>
+        <h3>页面渲染失败</h3>
+        <p>{this.state.error.message || String(this.state.error)}</p>
+        <div className="empty-actions">
+          <button className="btn btn-primary" type="button" onClick={() => window.location.reload()}>重新加载</button>
+        </div>
+      </div>
+    );
+  }
+}
+
+let routeRoot = null;
+let routeView = null;
+let routeName = '';
+
+function unmountReactView() {
+  if (!routeRoot) return;
+  routeRoot.unmount();
+  routeRoot = null;
+  routeView = null;
+  routeName = '';
+}
+
+function mountReactView(view, name, element) {
+  if (!view) return;
+  if (routeRoot && (routeView !== view || routeName !== name)) unmountReactView();
+  if (!routeRoot) routeRoot = createRoot(view);
+  routeView = view;
+  routeName = name;
+  routeRoot.render(<ViewErrorBoundary>{element}</ViewErrorBoundary>);
+}
+
+function mountInstances(view, data) {
+  mountReactView(view, 'instances', <InstancesPage data={data} />);
+}
+
+function mountHome(view, data) {
+  mountReactView(view, 'home', <HomePage data={data} />);
+}
+
+function mountSettings(view, data) {
+  mountReactView(view, 'settings', <SettingsPage data={data} />);
+}
+
+function mountVersions(view, data) {
+  mountReactView(view, 'versions', <VersionsPage data={data} />);
+}
+
+window.pmcsReact = {
+  mountHome,
+  mountInstances,
+  mountSettings,
+  mountVersions,
+  unmountView: unmountReactView,
+};
+
 function App() {
   React.useEffect(() => {
     let cancelled = false;
     import('../app.js').catch((err) => {
       if (cancelled) return;
       const view = document.getElementById('view');
-      if (view) view.innerHTML = `<div class="empty-state"><div class="empty-icon">!</div><h3>渲染入口加载失败</h3><p>${String(err && err.message ? err.message : err)}</p></div>`;
+      if (view) view.innerHTML = `<div class="empty-state"><div class="empty-icon">!</div><h3>渲染入口加载失败</h3><p>${escapeHtml(err && err.message ? err.message : err)}</p></div>`;
     });
     return () => { cancelled = true; };
   }, []);
@@ -143,7 +226,7 @@ function App() {
           </main>
         </div>
       </div>
-      <div id="modal-root" role="dialog" aria-modal="true" aria-label="应用弹窗" />
+      <div id="modal-root" />
       <div id="toast-root" className="toast-stack" aria-live="polite" />
       <div id="task-root" className="task-stack" aria-live="polite" />
       <div id="scan-toast-root" className="scan-toast-stack" aria-live="polite" />

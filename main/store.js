@@ -270,7 +270,6 @@ class Store {
   }
 
   playStats(days = 7) {
-    const now = Date.now();
     const weekStart = new Date();
     weekStart.setHours(0, 0, 0, 0);
     const day = weekStart.getDay();

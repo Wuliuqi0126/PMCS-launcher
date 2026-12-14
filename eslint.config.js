@@ -88,7 +88,7 @@ module.exports = [
     ],
   },
   {
-    files: ['main/**/*.js', 'preload.js', 'scripts/**/*.js', 'test/**/*.js', 'eslint.config.js'],
+    files: ['main/**/*.js', 'shared/**/*.js', 'preload.src.js', 'preload.js', 'scripts/**/*.js', 'test/**/*.js', 'eslint.config.js'],
     languageOptions: {
       ecmaVersion: 2023,
       sourceType: 'commonjs',
@@ -124,6 +124,24 @@ module.exports = [
       'no-unused-vars': ['warn', { args: 'none', varsIgnorePattern: '^_', caughtErrors: 'none' }],
       'no-undef': 'error',
       'no-redeclare': 'warn',
+      'no-dupe-keys': 'error',
+      'no-unreachable': 'error',
+    },
+  },
+  {
+    files: ['renderer/react/**/*.jsx'],
+    languageOptions: {
+      ecmaVersion: 2023,
+      sourceType: 'module',
+      parserOptions: {
+        ecmaFeatures: { jsx: true },
+      },
+      globals: browserGlobals,
+    },
+    rules: {
+      'no-unused-vars': 'off',
+      'no-undef': 'error',
+      'no-redeclare': 'error',
       'no-dupe-keys': 'error',
       'no-unreachable': 'error',
     },

@@ -314,7 +314,6 @@ function lanLatencyInfo(room) {
 
 function lanRoomsHtml() {
   const rooms = state.lan.rooms || [];
-  const guest = getLanGuestInstance();
   if (state.lan.discoveryError) {
     return `<div class="notice error">${icon('alert', 16)}<span>${h(state.lan.discoveryError)}。仍可在下方手动输入主机地址加入。</span></div>`;
   }
@@ -328,7 +327,6 @@ function lanRoomsHtml() {
   }
   return `<div class="lan-room-list">${rooms.map((room) => {
     const compatible = lanRoomCompatible(room);
-    const versionLabel = [room.version, room.loader ? loaderInfo(room.loader).label : ''].filter(Boolean).join(' · ') || '版本未知';
     const lat = lanLatencyInfo(room);
     const title = String(room.name || '未命名世界').replace(/^\[PMCS\]\s*/i, '');
     return `<div class="lan-room ${compatible ? '' : 'incompatible'}">

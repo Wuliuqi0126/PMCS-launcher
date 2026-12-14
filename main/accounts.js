@@ -4,7 +4,7 @@ const path = require('path');
 const { safeStorage } = require('electron');
 const { postForm, postJson, fetchJson } = require('./http');
 const {
-  ensureDir, readJson, writeJson, randomId, offlineUuid, wait,
+  ensureDir, readJson, writeJson, randomId, offlineUuid,
 } = require('./util');
 
 const MS_DEVICE_URL = 'https://login.microsoftonline.com/consumers/oauth2/v2.0/devicecode';

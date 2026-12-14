@@ -665,6 +665,13 @@ h1.page-title { margin: 0; font-family: var(--font-display); font-weight: 600; f
 .tile-time { color: var(--muted-2); font-size: var(--fs-2xs); display: flex; align-items: center; gap: 5px; }
 .tile-actions { display: flex; align-items: center; gap: 5px; }
 .tile-status { position: absolute; top: 23px; right: 20px; }
+.tile-error {
+  margin-top: 10px;
+  color: #d79590;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .create-tile {
   min-height: 220px; border-radius: 18px; border: 1px dashed rgba(179, 219, 190, .18);
   background: rgba(255, 255, 255, .014); display: flex; flex-direction: column; align-items: center;
@@ -2436,3 +2443,61 @@ input[type="checkbox"] { box-sizing: border-box; }
 .update-ready strong { display: block; color: var(--text-soft); font-size: var(--fs-sm); }
 .update-ready p { margin: 5px 0 0; color: var(--muted); font-size: var(--fs-2xs); line-height: 1.6; }
 .update-ready .faint { color: var(--muted-2); word-break: break-all; }
+
+/* ==== READABILITY / MODAL / TASK FOCUS 2.26 ==== */
+.page-subtitle {
+  font-size: var(--fs-sm);
+  line-height: 1.7;
+}
+.modal-head p {
+  font-size: var(--fs-xs);
+}
+.empty-state p {
+  font-size: var(--fs-sm);
+}
+.setting-info p,
+.setting-info .field-hint,
+.top-note,
+.source-actual {
+  font-size: var(--fs-xs);
+}
+.task-title,
+.task-stage {
+  font-size: var(--fs-xs);
+}
+.task-detail,
+.task-stats,
+.task-center-copy p {
+  font-size: var(--fs-xs);
+}
+.task-close {
+  min-width: 28px;
+  min-height: 28px;
+}
+.task-center-row {
+  min-height: 58px;
+}
+.task-center-footnote {
+  margin-right: auto;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+}
+.task-stack {
+  transition: opacity .18s ease, transform .18s ease, visibility .18s ease;
+}
+html.task-center-open .task-stack {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(12px);
+  pointer-events: none;
+}
+.modal:focus {
+  outline: none;
+}
+@media (max-width: 760px) {
+  .task-center-footnote {
+    width: 100%;
+    margin-bottom: 8px;
+  }
+}

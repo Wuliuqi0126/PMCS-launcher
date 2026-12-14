@@ -6,9 +6,18 @@
  */
 export const CHANGELOG = [
   {
+    version: '2.26.0',
+    title: 'IPC 安全与自动发布',
+    current: true,
+    items: [
+      '主进程 IPC 按系统、游戏、内容和联机拆分，并加入共享契约校验。',
+      '预加载桥改为从共享契约构建，补充 IPC 安全与契约测试。',
+      '新增 GitHub Actions 构建与自动发布工作流。',
+    ],
+  },
+  {
     version: '2.25.2',
     title: 'CurseForge 受限文件',
-    current: true,
     items: [
       '受限文件不再导致整合包整体失败。',
       '缺失清单写入实例 mods 目录，便于手动补充。',

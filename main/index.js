@@ -2,8 +2,7 @@
 
 const path = require('path');
 const fs = require('fs');
-const os = require('os');
-const { app, BrowserWindow, ipcMain, shell, dialog, Menu, Tray, nativeImage, nativeTheme, clipboard } = require('electron');
+const { app, BrowserWindow, ipcMain: electronIpcMain, shell, dialog, Menu, Tray, nativeImage, nativeTheme } = require('electron');
 const { Store } = require('./store');
 const { Accounts } = require('./accounts');
 const { TaskManager } = require('./tasks');
@@ -35,8 +34,14 @@ const { createUpdater } = require('./updater');
 const speedTest = require('./speedtest');
 const java = require('./java');
 const loaders = require('./loaders');
-const { probeSources, ensureFastestSource, getActiveSource, sourceLabel, sourceStatus } = require('./http');
-const { ensureDir, isPathInside, readJson } = require('./util');
+const { ensureFastestSource, getActiveSource, sourceLabel, sourceStatus } = require('./http');
+const { ensureDir } = require('./util');
+const {
+  assertEventChannel,
+} = require('../shared/ipc-contract');
+const { createIpcHandlerRegistrar } = require('./ipc-security');
+const { registerIpcHandlers } = require('./ipc/register');
+const { createIpcContext } = require('./ipc/context');
 
 app.setName('PMCS launcher');
 if (process.platform === 'win32') app.setAppUserModelId('com.pmcs.launcher');
@@ -151,6 +156,7 @@ function createTray() {
 }
 
 function broadcast(channel, payload) {
+  assertEventChannel(channel);
   for (const win of BrowserWindow.getAllWindows()) {
     if (!win.isDestroyed()) win.webContents.send(channel, payload);
   }
@@ -316,381 +322,60 @@ function buildBootstrap() {
 }
 
 function registerIpc() {
-  ipcMain.handle('app:bootstrap', () => buildBootstrap());
-  ipcMain.handle('paths:migrate', async (_event, payload) => {
-    const target = String(payload?.path || '');
-    if (!target) throw new Error('请选择新目录');
-    if (payload?.type === 'game') return paths.migrateGameDir(target);
-    if (payload?.type === 'resources') return paths.migrateResourceDir(target);
-    throw new Error('未知迁移类型');
+  const handle = createIpcHandlerRegistrar({
+    ipcMain: electronIpcMain,
+    getMainWindow: () => mainWindow,
+    expectedRendererFile: path.join(__dirname, '..', 'renderer', 'index.html'),
   });
-  ipcMain.handle('system:memory', () => ({
-    totalMb: Math.round(os.totalmem() / 1048576),
-    freeMb: Math.round(os.freemem() / 1048576),
+  registerIpcHandlers(handle, createIpcContext({
+    app,
+    store,
+    accounts,
+    tasks,
+    mojang,
+    installer,
+    launcher,
+    mods,
+    modCheck,
+    shaderLoader,
+    modCleanup,
+    modpacks,
+    paths,
+    updater,
+    skins,
+    cacheManager,
+    components,
+    tailscale,
+    playit,
+    backups,
+    resources,
+    offlineLan,
+    saveShare,
+    lan,
+    networkInfo,
+    ipv6,
+    resourceShare,
+    invite,
+    speedTest,
+    java,
+    loaders,
+    buildBootstrap,
+    sendInstancesChanged,
+    broadcast,
+    ensureFastestSource,
+    sourceStatus,
+    getActiveSource,
+    sourceLabel,
+    getMainWindow: () => mainWindow,
+    closePrompt: {
+      clearTimer() {
+        if (closePromptTimer) clearTimeout(closePromptTimer);
+        closePromptTimer = null;
+      },
+      setOpen(value) { closePromptOpen = Boolean(value); },
+      setQuitting(value) { quitting = Boolean(value); },
+    },
   }));
-
-  ipcMain.handle('app:openExternal', async (_event, url) => {
-    const value = String(url || '');
-    if (!/^https?:\/\//i.test(value)) throw new Error('只允许打开 HTTP(S) 链接');
-    await shell.openExternal(value);
-    return true;
-  });
-
-  ipcMain.handle('speedtest:run', (_event, category) => speedTest.run(category));
-  ipcMain.handle('updater:check', (_event, options) => updater.check(options || {}));
-  ipcMain.handle('updater:download', () => updater.download());
-  ipcMain.handle('updater:install', (_event, file) => updater.install(file));
-  ipcMain.handle('updater:reveal', (_event, file) => updater.reveal(file));
-  ipcMain.handle('updater:open', () => updater.openRelease());
-
-  ipcMain.handle('clipboard:write', (_event, text) => {
-    clipboard.writeText(String(text == null ? '' : text));
-    return true;
-  });
-
-  ipcMain.handle('app:openPath', async (_event, target, mode = 'open') => {
-    const resolved = path.resolve(String(target || ''));
-    const allowedRoots = [store.gameDir, store.resourceRoot, app.getPath('userData')];
-    if (!allowedRoots.some((root) => isPathInside(root, resolved))) throw new Error('路径不在启动器目录内');
-    if (!fs.existsSync(resolved)) throw new Error('路径不存在');
-    if (mode === 'reveal') {
-      shell.showItemInFolder(resolved);
-      return true;
-    }
-    const error = await shell.openPath(resolved);
-    if (error) throw new Error(error);
-    return true;
-  });
-
-  ipcMain.handle('app:pickDirectory', async (_event, options = {}) => {
-    const result = await dialog.showOpenDialog(mainWindow, {
-      title: options.title || '选择文件夹',
-      defaultPath: options.defaultPath || store.gameDir,
-      properties: ['openDirectory', 'createDirectory'],
-    });
-    if (result.canceled || !result.filePaths.length) return null;
-    return result.filePaths[0];
-  });
-
-  ipcMain.handle('app:pickFile', async (_event, options = {}) => {
-    const result = await dialog.showOpenDialog(mainWindow, {
-      title: options.title || '选择文件',
-      defaultPath: options.defaultPath || store.gameDir,
-      properties: ['openFile'],
-      filters: options.filters || [{ name: '可执行文件', extensions: ['exe'] }],
-    });
-    if (result.canceled || !result.filePaths.length) return null;
-    return result.filePaths[0];
-  });
-
-  ipcMain.handle('window:minimize', () => { mainWindow?.minimize(); });
-  ipcMain.handle('window:maximize', () => {
-    if (!mainWindow) return false;
-    if (mainWindow.isMaximized()) mainWindow.unmaximize();
-    else mainWindow.maximize();
-    return mainWindow.isMaximized();
-  });
-  ipcMain.handle('window:close', () => { mainWindow?.close(); });
-  ipcMain.handle('app:closePromptReady', () => {
-    if (closePromptTimer) clearTimeout(closePromptTimer);
-    closePromptTimer = null;
-    return true;
-  });
-  ipcMain.handle('app:closeAction', async (_event, payload = {}) => {
-    if (closePromptTimer) clearTimeout(closePromptTimer);
-    closePromptTimer = null;
-    closePromptOpen = false;
-    const action = String(payload?.action || 'cancel');
-    const remember = Boolean(payload?.remember);
-    if (action === 'tray') {
-      if (remember) store.updateConfig({ closeAction: 'tray' });
-      mainWindow?.hide();
-      return true;
-    }
-    if (action === 'quit') {
-      if (remember) store.updateConfig({ closeAction: 'quit' });
-      quitting = true;
-      app.quit();
-      return true;
-    }
-    return true;
-  });
-  ipcMain.handle('window:isMaximized', () => Boolean(mainWindow?.isMaximized()));
-
-  ipcMain.handle('config:update', async (_event, patch) => {
-    const result = store.updateConfig(patch || {});
-    if (patch?.downloadSource === 'auto') ensureFastestSource().catch(() => {});
-    if (result.gameDirChanged) {
-      sendInstancesChanged();
-      broadcast('bootstrap:reload', true);
-    }
-    return { ...result, bootstrap: buildBootstrap() };
-  });
-
-  ipcMain.handle('sources:status', () => sourceStatus());
-  ipcMain.handle('sources:test', async () => {
-    const result = await probeSources({ maxBytes: 2 * 1024 * 1024, timeout: 12000 });
-    return {
-      ...result,
-      current: store.config.downloadSource,
-      active: getActiveSource(),
-      activeLabel: sourceLabel(getActiveSource()),
-    };
-  });
-
-  ipcMain.handle('versions:list', async (_event, force = false) => {
-    return mojang.listVersions(Boolean(force));
-  });
-
-  ipcMain.handle('versions:detail', async (_event, versionId) => {
-    return mojang.getVersionDetail(String(versionId));
-  });
-
-  ipcMain.handle('versions:install', async (_event, versionId) => {
-    return installer.installVersion(String(versionId));
-  });
-  ipcMain.handle('versions:delete', async (_event, versionId) => {
-    return mojang.deleteVersion(String(versionId));
-  });
-  ipcMain.handle('cache:info', async () => cacheManager.info());
-  ipcMain.handle('cache:clear', async () => cacheManager.clear());
-
-  ipcMain.handle('instances:create', async (_event, payload) => {
-    const instance = await installer.createInstance({
-      name: payload?.name,
-      versionId: payload?.versionId,
-      loader: payload?.loader || 'vanilla',
-      loaderVersion: payload?.loaderVersion || '',
-      memoryMb: payload?.memoryMb,
-    });
-    if (payload?.shaderLoader !== false) {
-      shaderLoader?.provision(instance.id).catch(() => { /* shader loader is best-effort */ });
-    }
-    return instance;
-  });
-
-  ipcMain.handle('instances:repair', async (_event, id) => {
-    return installer.repairInstance(String(id));
-  });
-
-  ipcMain.handle('instances:delete', async (_event, payload) => {
-    const id = String(payload?.id || '');
-    if (launcher.status().some((item) => item.instanceId === id)) throw new Error('请先关闭正在运行的游戏');
-    return store.deleteInstance(id, Boolean(payload?.deleteFiles));
-  });
-
-  ipcMain.handle('instances:rename', async (_event, payload) => {
-    const name = String(payload?.name || '').trim();
-    if (!name) throw new Error('名称不能为空');
-    if (name.length > 40) throw new Error('名称不能超过 40 个字符');
-    const instance = store.updateInstance(String(payload?.id), { name });
-    sendInstancesChanged();
-    return instance;
-  });
-
-  ipcMain.handle('instances:setActive', async (_event, id) => {
-    const instance = store.setActiveInstance(String(id));
-    sendInstancesChanged();
-    return instance;
-  });
-
-  ipcMain.handle('instances:openFolder', async (_event, payload) => {
-    const instance = store.getInstance(String(payload?.id || ''));
-    if (!instance) throw new Error('实例不存在');
-    let target = store.instanceDir(instance);
-    if (payload?.sub === 'mods') target = path.join(target, 'mods');
-    if (payload?.sub === 'saves') target = path.join(target, 'saves');
-    if (payload?.sub === 'resourcepacks') target = path.join(target, 'resourcepacks');
-    if (payload?.sub === 'shaderpacks') target = path.join(target, 'shaderpacks');
-    if (payload?.sub === 'modpacks') target = path.join(target, 'modpacks');
-    if (!fs.existsSync(target)) fs.mkdirSync(target, { recursive: true });
-    const error = await shell.openPath(target);
-    if (error) throw new Error(error);
-    return true;
-  });
-
-  ipcMain.handle('loader:versions', async (_event, payload) => {
-    const loader = payload?.loader;
-    const gameVersion = String(payload?.gameVersion || '');
-    if (!gameVersion) throw new Error('请先选择游戏版本');
-    if (loader === 'fabric') return loaders.listFabricVersions(gameVersion);
-    if (loader === 'quilt') return loaders.listQuiltVersions(gameVersion);
-    if (loader === 'forge') return loaders.listForgeVersions(gameVersion);
-    if (loader === 'neoforge') return loaders.listNeoForgeVersions(gameVersion);
-    return [];
-  });
-
-  ipcMain.handle('launch:preflight', async (_event, id) => modCheck.checkInstance(String(id || '')));
-  ipcMain.handle('launch:start', async (_event, id, options = {}) => launcher.launch(String(id), options || {}));
-  ipcMain.handle('launch:kill', async (_event, id) => launcher.kill(String(id)));
-  ipcMain.handle('launch:log', async (_event, id) => launcher.latestLog(String(id)));
-  ipcMain.handle('launch:running', async () => launcher.status());
-
-  ipcMain.handle('lan:state', async () => {
-    lan.start();
-    return lan.state();
-  });
-  ipcMain.handle('lan:worlds', async (_event, instanceId) => lan.listWorlds(instanceId));
-  ipcMain.handle('lan:hostStart', async (_event, payload) => lan.startHost(payload || {}));
-  ipcMain.handle('network:info', async () => networkInfo.state());
-  ipcMain.handle('ipv6:state', async (_event, port) => ipv6.state(Number(port) || 0));
-  ipcMain.handle('ipv6:open', async (_event, port) => ipv6.open(Number(port) || 0));
-  ipcMain.handle('ipv6:close', async () => ipv6.close());
-  ipcMain.handle('invite:state', async () => invite.state());
-  ipcMain.handle('invite:create', async (_event, payload) => invite.create(payload || {}));
-  ipcMain.handle('invite:rearm', async () => invite.rearm());
-  ipcMain.handle('invite:rename', async (_event, name) => invite.rename(name));
-  ipcMain.handle('invite:resolve', async (_event, key) => invite.resolve(key));
-  ipcMain.handle('resourcesShare:state', async () => resourceShare.state());
-  ipcMain.handle('resourcesShare:start', async (_event, payload) => resourceShare.startHost(payload || {}));
-  ipcMain.handle('resourcesShare:stop', async () => resourceShare.stopHost());
-  ipcMain.handle('resourcesShare:download', async (_event, payload) => resourceShare.download(payload || {}));
-  ipcMain.handle('lan:stopHost', async () => lan.stopHost());
-  ipcMain.handle('lan:setPort', async (_event, port) => lan.setPort(port));
-  ipcMain.handle('lan:join', async (_event, payload) => lan.join(payload || {}));
-  ipcMain.handle('lan:preflight', async (_event, payload) => lan.preflight(payload || {}));
-  ipcMain.handle('lan:inspectRemote', async (_event, payload) => lan.inspectRemote(payload || {}));
-
-  ipcMain.handle('accounts:list', async () => accounts.list());
-  ipcMain.handle('accounts:addOffline', async (_event, name) => accounts.addOffline(name));
-  ipcMain.handle('accounts:setActive', async (_event, id) => accounts.setActive(String(id)));
-  ipcMain.handle('accounts:remove', async (_event, id) => accounts.remove(String(id)));
-  ipcMain.handle('accounts:msStart', async (_event, clientId) => accounts.startMicrosoftLogin(clientId));
-  ipcMain.handle('accounts:msPoll', async (_event, payload) => accounts.pollMicrosoftLogin(payload?.deviceCode, payload?.clientId));
-
-  ipcMain.handle('java:detect', async (_event, requiredMajor = null) => {
-    const result = await java.detectJava(store, requiredMajor == null ? null : Number(requiredMajor));
-    return {
-      java: result.java ? { path: result.java.path, major: result.java.major, output: result.java.output } : null,
-      all: result.all.map((item) => ({ path: item.path, major: item.major, output: item.output })),
-      exact: result.exact,
-    };
-  });
-
-  ipcMain.handle('java:ensure', async (_event, major) => {
-    const task = tasks.start({ title: `准备 Java ${major || ''} 运行时`, kind: 'java' });
-    try {
-      const info = await java.ensureJava(store, Number(major) || 17, task);
-      task.done({ stage: 'Java 已就绪', detail: info.path });
-      return { path: info.path, major: info.major };
-    } catch (err) {
-      task.fail(err);
-      throw err;
-    }
-  });
-
-  ipcMain.handle('mods:search', async (_event, payload) => {
-    return mods.search(String(payload?.instanceId || ''), payload || {});
-  });
-  ipcMain.handle('mods:install', async (_event, payload) => {
-    return mods.install(String(payload?.instanceId || ''), String(payload?.projectId || ''), { source: payload?.source, mirror: payload?.mirror, module: payload?.module });
-  });
-  ipcMain.handle('mods:installed', async (_event, instanceId, module) => mods.listInstalled(String(instanceId), module || 'mods'));
-  ipcMain.handle('modpacks:install', async (_event, payload) => modpacks.install(String(payload?.projectId || ''), { source: payload?.source, mirror: payload?.mirror }));
-  ipcMain.handle('modpacks:import', async () => {
-    const result = await dialog.showOpenDialog(mainWindow, {
-      title: '导入整合包',
-      properties: ['openFile'],
-      filters: [{ name: 'Minecraft 整合包', extensions: ['mrpack', 'zip'] }],
-    });
-    if (result.canceled || !result.filePaths?.[0]) return null;
-    return modpacks.importLocal(result.filePaths[0]);
-  });
-  ipcMain.handle('task:pause', async (_event, taskId) => tasks.pause(String(taskId)));
-  ipcMain.handle('task:resume', async (_event, taskId) => tasks.resume(String(taskId)));
-  ipcMain.handle('task:cancel', async (_event, taskId) => tasks.cancel(String(taskId)));
-  ipcMain.handle('shaders:installed', async (_event, instanceId) => mods.listInstalled(String(instanceId), 'shaders'));
-  ipcMain.handle('shaders:openFolder', async (_event, instanceId) => {
-    const instance = store.getInstance(String(instanceId));
-    if (!instance) throw new Error('实例不存在');
-    const dir = path.join(store.instanceDir(instance), 'shaderpacks');
-    ensureDir(dir);
-    const error = await shell.openPath(dir);
-    if (error) throw new Error(error);
-    return dir;
-  });
-  ipcMain.handle('shaders:remove', async (_event, payload) => {
-    return mods.remove(String(payload?.instanceId), String(payload?.filename), 'shaders');
-  });
-  ipcMain.handle('skins:list', async () => skins.list());
-  ipcMain.handle('skins:import', async () => skins.importSkin());
-  ipcMain.handle('skins:remove', async (_event, filename) => skins.remove(String(filename)));
-  ipcMain.handle('skins:apply', async (_event, filename, instanceId) => skins.apply(String(filename), String(instanceId || '')));
-  ipcMain.handle('skins:openFolder', async () => skins.openFolder());
-  ipcMain.handle('mods:toggle', async (_event, payload) => {
-    return mods.setEnabled(String(payload?.instanceId), String(payload?.filename), Boolean(payload?.enabled));
-  });
-  ipcMain.handle('mods:remove', async (_event, payload) => {
-    return mods.remove(String(payload?.instanceId), String(payload?.filename), payload?.module || 'mods');
-  });
-  ipcMain.handle('mods:openFolder', async (_event, instanceId) => {
-    const instance = store.getInstance(String(instanceId));
-    if (!instance) throw new Error('实例不存在');
-    const dir = path.join(store.instanceDir(instance), 'mods');
-    ensureDir(dir);
-    const error = await shell.openPath(dir);
-    if (error) throw new Error(error);
-    return true;
-  });
-
-  ipcMain.handle('components:list', async (_event, instanceId) => components.list(String(instanceId)));
-  ipcMain.handle('shaders:provision', async (_event, id) => shaderLoader.provision(String(id)));
-  ipcMain.handle('mods:cleanup-preview', async (_event, id) => modCleanup.scan(String(id)));
-  ipcMain.handle('mods:cleanup-apply', async (_event, id) => modCleanup.apply(String(id)));
-  ipcMain.handle('components:toggle', async (_event, payload) => {
-    return components.toggle(
-      String(payload?.instanceId || ''),
-      String(payload?.kind || ''),
-      String(payload?.filename || ''),
-      Boolean(payload?.enabled),
-    );
-  });
-
-  ipcMain.handle('tailscale:status', async () => tailscale.status());
-  ipcMain.handle('tailscale:install', async () => tailscale.install());
-  ipcMain.handle('tailscale:login', async () => tailscale.login());
-  ipcMain.handle('playit:status', async (_event, payload) => playit.status(payload?.localPort));
-  ipcMain.handle('playit:install', async () => playit.install());
-  ipcMain.handle('playit:claim', async () => playit.claim());
-  ipcMain.handle('playit:start', async () => playit.start());
-  ipcMain.handle('playit:stop', async () => playit.stop());
-  ipcMain.handle('playit:openDashboard', async () => playit.openDashboard());
-  ipcMain.handle('backups:latest', async () => backups.latest());
-  ipcMain.handle('backups:create', async (_event, instanceId) => backups.create(String(instanceId || '')));
-
-  ipcMain.handle('resources:latest', async () => resources.latest());
-  ipcMain.handle('offlineLan:status', async (_event, instanceId) => offlineLan.status(String(instanceId || '')));
-  ipcMain.handle('offlineLan:install', async (_event, instanceId) => offlineLan.install(String(instanceId || '')));
-  ipcMain.handle('offlineLan:ensure', async (_event, instanceId) => offlineLan.ensure(String(instanceId || '')));
-  ipcMain.handle('offlineLan:patchServer', async (_event, folder) => offlineLan.patchServerProperties(String(folder || '')));
-  ipcMain.handle('saves:list', async () => saveShare.listSaves());
-  ipcMain.handle('saves:state', async () => saveShare.state());
-  ipcMain.handle('saves:shareStart', async (_event, payload) => saveShare.startHost(payload || {}));
-  ipcMain.handle('saves:shareStop', async () => saveShare.stopHost());
-  ipcMain.handle('saves:download', async (_event, payload) => saveShare.download(payload || {}));
-  ipcMain.handle('resources:scan', async (_event, payload) => {
-    const reason = payload?.reason === 'auto' ? 'auto' : 'manual';
-    const result = await resources.scan(reason);
-    broadcast('resources:scan-done', result);
-    return result;
-  });
-  ipcMain.handle('resources:openPath', async (_event, payload) => {
-    const target = path.resolve(String(payload?.path || ''));
-    if (!resources.allowsPath(target)) throw new Error('该路径不在本次检索结果中');
-    if (!fs.existsSync(target)) throw new Error('路径已不存在，请重新检索');
-    if (payload?.reveal) {
-      shell.showItemInFolder(target);
-      return true;
-    }
-    const stat = fs.statSync(target);
-    if (stat.isDirectory()) {
-      const error = await shell.openPath(target);
-      if (error) throw new Error(error);
-    } else {
-      shell.showItemInFolder(target);
-    }
-    return true;
-  });
 }
 
 app.whenReady().then(() => {

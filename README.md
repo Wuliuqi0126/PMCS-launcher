@@ -1,6 +1,6 @@
 # PMCS launcher
 
-一个为 Windows 打造的 Minecraft: Java 版桌面启动器（当前版本 **2.25.2**）。界面使用 **Electron + React 19 + 原生 CSS** 编写，React 负责渲染根、窗口外壳与侧边栏，现有业务视图通过兼容桥接逐步迁移；支持从 **Mojang 官方版本库**下载原版游戏，创建 **原版 / Fabric / Forge / NeoForge / Quilt** 实例，并从 **Modrinth** 搜索、安装模组与前置依赖。
+一个为 Windows 打造的 Minecraft: Java 版桌面启动器（当前版本 **2.26.0**）。界面使用 **Electron + React 19 + 原生 CSS** 编写，React 负责渲染根、窗口外壳与侧边栏，现有业务视图通过兼容桥接逐步迁移；支持从 **Mojang 官方版本库**下载原版游戏，创建 **原版 / Fabric / Forge / NeoForge / Quilt** 实例，并从 **Modrinth** 搜索、安装模组与前置依赖。
 
 > 渲染进程：React 19 + esbuild；主进程：Electron/Node；安装器：C# WinForms。
 
@@ -8,8 +8,8 @@
 
 > 仓库为私有仓库，下载前需要拥有该仓库的访问权限。
 
-- [PMCS launcher 2.25.2 安装程序](https://github.com/Wuliuqi0126/PMCS-launcher-releases/releases/download/v2.25.2/PMCSLauncher-2.25.2-Setup.exe)
-- [PMCS launcher 2.25.2 便携版](https://github.com/Wuliuqi0126/PMCS-launcher-releases/releases/download/v2.25.2/PMCSLauncher-2.25.2-Portable.zip)
+- [PMCS launcher 2.26.0 安装程序](https://github.com/Wuliuqi0126/PMCS-launcher-releases/releases/download/v2.26.0/PMCSLauncher-2.26.0-Setup.exe)
+- [PMCS launcher 2.26.0 便携版](https://github.com/Wuliuqi0126/PMCS-launcher-releases/releases/download/v2.26.0/PMCSLauncher-2.26.0-Portable.zip)
 - [查看全部版本](https://github.com/Wuliuqi0126/PMCS-launcher-releases/releases)
 
 安装包 SHA256 见对应 Release 说明。安装包未签名，Windows SmartScreen 可能提示，请选择“更多信息 → 仍要运行”。
@@ -271,14 +271,45 @@ E:\OLBuild\cache
 
 ```powershell
 npm run build:app       # 拼接路由源文件为 app.js
-npm run build:renderer  # 生成 app.js + React 渲染层
+npm run build:renderer  # 生成 app.js、React 渲染层和预加载桥
 npm run lint            # ESLint
 npm test                # node:test 单元测试
 npm run check           # lint + 单测 + Changelog 校验
 npm run test:ui         # Chromium 视觉与交互脚本
 ```
 
-GitHub Actions 模板位于 `.github/ci.yml.template`；复制为 `.github/workflows/ci.yml` 后即可在 push/PR 时执行 lint、单元测试和版本公告校验。
+GitHub Actions CI 位于 `.github/workflows/ci.yml`，会在 push/PR 时执行 lint、单元测试、版本公告校验和构建检查。
+
+### 自动发布到 GitHub Releases
+
+发布工作流位于 `.github/workflows/release.yml`。每次推送到 `main`、推送版本 tag 或手动运行时，工作流都会执行以下流程：
+
+1. 校验 tag、项目版本、Changelog、ESLint 和单元测试。
+2. 构建 Electron 应用，并编译项目原有的 C# WinForms 安装器和卸载器。
+3. 生成 `PMCSLauncher-<版本>-Setup.exe`、`PMCSLauncher-<版本>-Portable.zip`、`latest.json` 和 SHA-256 清单。
+4. 把带提交 SHA 的安装包上传到当前 GitHub Actions 运行记录，保留 14 天。
+5. 如果 `package.json` 对应版本尚未发布，再创建公开 GitHub Release 并上传正式资产。
+
+首次启用前，在源码仓库添加 Actions Secret：
+
+```text
+RELEASE_TOKEN
+```
+
+令牌应使用 Fine-grained personal access token，只授权 `Wuliuqi0126/PMCS-launcher-releases` 的 **Contents: Read and write**。工作流使用该令牌跨仓库创建 Release 和上传文件。
+
+发布步骤：
+
+```powershell
+# 先同步修改 package.json 版本和 renderer/changelog.js
+git add package.json renderer/changelog.js
+git commit -m "release: 2.25.3"
+git push
+git tag v2.25.3
+git push origin v2.25.3
+```
+
+普通代码推送只新增当次提交的 Actions Artifact，不会用同一版本号覆盖已经公开的 Release。发布新版本时必须同步修改 `package.json` 和 Changelog；版本发生变化后，`main` 分支的推送会自动创建新 Release。也可以在 Actions 页面手动运行 `Build and upload release`，勾选 `force_release` 可强制重新打包并覆盖当前版本。工作流在上传完成前保持 Release 为草稿状态，避免用户下载到未上传完整的包。
 
 ## 使用流程
 
@@ -425,6 +456,7 @@ playit.gg 是另一条不依赖公网 IP 的隧道方案，适合不想让客机
 ```
 main/
 ├─ index.js        Electron 主进程、窗口与 IPC
+├─ ipc/            按系统、游戏、内容和联机拆分的 IPC 注册模块
 ├─ store.js        配置、游戏目录与实例持久化
 ├─ mojang.js       官方版本清单、版本 JSON、继承合并
 ├─ http.js         下载、重试、镜像、限流
@@ -441,6 +473,8 @@ main/
 ├─ playit.js       playit.gg 内置组件、claim 绑定、隧道进程
 ├─ backup.js       当前实例存档 ZIP 备份与最近备份读取
 └─ tasks.js        任务进度事件
+shared/
+└─ ipc-contract.js IPC 通道白名单、事件契约与高风险参数校验
 renderer/
 ├─ index.html      窗口入口
 ├─ app.js          由 src/app/*.js 构建生成的业务包（不进入 Git）
@@ -457,7 +491,9 @@ renderer/
 │  └─ 90-actions.js 事件委托与启动
 ├─ styles.css      全局样式与设计令牌
 ├─ react/main.jsx  React 外壳：Splash / 壁纸 / 标题栏 / 侧边栏
+├─ react/views/    已迁移的 React 首页、实例、设置和版本库页面
 └─ react-bundle.js esbuild 生成产物（已从 Git 移除，构建时生成）
+preload.src.js      预加载桥源码，通过共享契约构建为 preload.js
 preload.js         contextBridge 白名单 API
 assets/            图标、安装器侧边图、内置组件
 scripts/           构建、无头 UI 测试、图标生成

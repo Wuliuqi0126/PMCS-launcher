@@ -393,14 +393,6 @@ function isRunning(id) {
   return state.running.has(id);
 }
 
-function taskIcon(kind) {
-  if (kind === 'launch') return 'gamepad';
-  if (kind === 'mod') return 'layers';
-  if (kind === 'java') return 'cpu';
-  if (kind === 'version') return 'download';
-  return 'box';
-}
-
 function toast(title, message = '', type = 'success', timeout = 4600) {
   const root = $('#toast-root');
   if (!root) return;
@@ -1074,7 +1066,13 @@ function openTaskCenter() {
       ${active.length ? `<div class="task-center-group"><h3>进行中</h3>${active.map((task) => row(task, false)).join('')}</div>` : ''}
       ${recent.length ? `<div class="task-center-group"><h3>最近完成</h3>${recent.map((task) => row(task, true)).join('')}</div>` : ''}
     </div>`,
-    footer: `<button class="btn btn-ghost foot-left" data-action="toggle-task-stack">${state.taskStackCollapsed ? '展开卡片' : '收起卡片'}</button><button class="btn btn-ghost" data-action="scan-close-modal">关闭</button>`,
+    footer: `<span class="task-center-footnote">任务会在后台继续运行，关闭此窗口不会中断下载。</span><button class="btn btn-ghost" data-action="scan-close-modal">关闭</button>`,
+    onMount() {
+      document.documentElement.classList.add('task-center-open');
+    },
+    onClose() {
+      document.documentElement.classList.remove('task-center-open');
+    },
   });
 }
 
@@ -1108,15 +1106,38 @@ function upsertTask(task) {
   updateTaskCenter();
 }
 
+const MODAL_FOCUSABLE_SELECTOR = [
+  'button:not([disabled])',
+  '[href]',
+  'input:not([disabled]):not([type="hidden"])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(',');
+
+function modalFocusable(root) {
+  return $$(MODAL_FOCUSABLE_SELECTOR, root).filter((el) => el.getClientRects().length > 0);
+}
+
+function focusInitialModalControl(root) {
+  const preferred = root.querySelector('[autofocus]')
+    || root.querySelector('.modal-body input:not([disabled]):not([type="hidden"]), .modal-body select:not([disabled]), .modal-body textarea:not([disabled])')
+    || root.querySelector('.modal-foot .btn-primary, .modal-foot .btn-danger')
+    || root.querySelector('[data-modal-close]')
+    || root.querySelector('.modal');
+  preferred?.focus({ preventScroll: true });
+}
+
 function openModal({ title, subtitle = '', body = '', footer = '', wide = false, onMount, onClose, closable = true }) {
   closeModal();
   const root = $('#modal-root');
+  const previousFocus = document.activeElement;
   root.innerHTML = `<div class="modal-backdrop" data-modal-backdrop>
-    <div class="modal ${wide ? 'wide' : ''}" role="dialog" aria-modal="true">
+    <div class="modal ${wide ? 'wide' : ''}" role="dialog" aria-modal="true" aria-labelledby="app-modal-title"${subtitle ? ' aria-describedby="app-modal-description"' : ''} tabindex="-1">
       <div class="modal-head">
         <div class="modal-head-copy">
-          <h2>${h(title)}</h2>
-          ${subtitle ? `<p>${h(subtitle)}</p>` : ''}
+          <h2 id="app-modal-title">${h(title)}</h2>
+          ${subtitle ? `<p id="app-modal-description">${h(subtitle)}</p>` : ''}
         </div>
         ${closable ? `<button class="icon-btn modal-close" type="button" data-modal-close aria-label="关闭">${icon('x', 18)}</button>` : ''}
       </div>
@@ -1130,15 +1151,38 @@ function openModal({ title, subtitle = '', body = '', footer = '', wide = false,
     const current = state.modal;
     state.modal = null;
     root.innerHTML = '';
-    document.removeEventListener('keydown', esc);
+    document.removeEventListener('keydown', keydown);
     if (onClose) onClose();
     if (state.logModal && current.el === state.logModal.el) state.logModal = null;
     current.onClosed?.();
+    if (previousFocus && typeof previousFocus.focus === 'function' && previousFocus.isConnected) {
+      previousFocus.focus({ preventScroll: true });
+    }
   };
-  const esc = (event) => {
-    if (event.key === 'Escape' && closable) close();
+  const keydown = (event) => {
+    if (event.key === 'Escape' && closable) {
+      event.preventDefault();
+      close();
+      return;
+    }
+    if (event.key !== 'Tab') return;
+    const focusable = modalFocusable(root);
+    if (!focusable.length) {
+      event.preventDefault();
+      root.querySelector('.modal')?.focus({ preventScroll: true });
+      return;
+    }
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && (document.activeElement === first || !root.contains(document.activeElement))) {
+      event.preventDefault();
+      last.focus({ preventScroll: true });
+    } else if (!event.shiftKey && (document.activeElement === last || !root.contains(document.activeElement))) {
+      event.preventDefault();
+      first.focus({ preventScroll: true });
+    }
   };
-  document.addEventListener('keydown', esc);
+  document.addEventListener('keydown', keydown);
   root.querySelectorAll('[data-modal-close]').forEach((btn) => btn.addEventListener('click', close));
   backdrop.addEventListener('mousedown', (event) => {
     if (event.target === backdrop && closable) close();
@@ -1146,6 +1190,7 @@ function openModal({ title, subtitle = '', body = '', footer = '', wide = false,
   state.modal = { el: backdrop, close };
   hydrateIcons(root);
   if (onMount) onMount(root, close);
+  if (!root.contains(document.activeElement)) focusInitialModalControl(root);
   return { root, el: backdrop, close };
 }
 
@@ -1195,7 +1240,6 @@ function autoBindWindowControls() {
 function renderShell() {
   if (!state.boot) return;
   const account = getAccount();
-  const active = getActiveInstance();
   $('#brand-logo').innerHTML = logo(38);
   $('#titlebar-mark').innerHTML = logo(18);
   const sourceMode = state.boot.config.downloadSource;

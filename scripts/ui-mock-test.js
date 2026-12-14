@@ -6,7 +6,9 @@ const path = require('path');
 const puppeteer = require('puppeteer-core');
 
 const ROOT = path.resolve(__dirname, '..');
-const OUT = path.join(ROOT, 'docs', 'screenshots');
+const OUT = process.env.OASIS_SCREENSHOT_DIR
+  ? path.resolve(process.env.OASIS_SCREENSHOT_DIR)
+  : path.join(ROOT, 'docs', 'screenshots');
 const CHROME = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 
 const MIME = {
@@ -440,6 +442,26 @@ async function main() {
     await page.evaluate((h) => { location.hash = h; }, hash);
     await page.waitForSelector(selector, { timeout: 20000 });
     await new Promise((r) => setTimeout(r, 900));
+    if (name === 'home') {
+      const reactHome = await page.$('[data-react-view="home"]');
+      if (!reactHome) throw new Error('Home view is not rendered by React');
+    }
+    if (name === 'instances') {
+      const reactInstances = await page.$('[data-react-view="instances"]');
+      if (!reactInstances) throw new Error('Instances view is not rendered by React');
+    }
+    if (name === 'settings') {
+      const reactSettings = await page.$('[data-react-view="settings"]');
+      if (!reactSettings) throw new Error('Settings view is not rendered by React');
+      await page.waitForFunction(
+        () => document.querySelector('#cache-summary')?.textContent !== '正在计算缓存大小…',
+        { timeout: 10000 },
+      );
+    }
+    if (name === 'versions') {
+      const reactVersions = await page.$('[data-react-view="versions"]');
+      if (!reactVersions) throw new Error('Versions view is not rendered by React');
+    }
     await page.screenshot({ path: path.join(OUT, `${name}.png`) });
     if (name === 'versions') {
       await page.click('[data-action="set-version-filter"][data-filter="installed"]');
@@ -547,6 +569,18 @@ async function main() {
   await page.click('[data-action="open-create"]');
   await page.waitForSelector('#create-instance-form');
   await new Promise((r) => setTimeout(r, 1200));
+  const modalFocusCheck = await page.evaluate(() => {
+    const modal = document.querySelector('#modal-root .modal');
+    return {
+      activeInsideModal: Boolean(modal?.contains(document.activeElement)),
+      labelledBy: modal?.getAttribute('aria-labelledby') || '',
+      activeTag: document.activeElement?.tagName || '',
+    };
+  });
+  console.log('MODAL FOCUS CHECK', JSON.stringify(modalFocusCheck));
+  if (!modalFocusCheck.activeInsideModal || modalFocusCheck.labelledBy !== 'app-modal-title') {
+    throw new Error('Modal did not receive focus or accessible labelling');
+  }
   await page.screenshot({ path: path.join(OUT, 'create-modal.png') });
   await page.keyboard.press('Escape');
 
@@ -634,6 +668,14 @@ async function main() {
   await page.click('#task-center-btn');
   await page.waitForSelector('.task-center-list');
   await new Promise((r) => setTimeout(r, 350));
+  const taskCenterCheck = await page.evaluate(() => ({
+    taskStackVisibility: getComputedStyle(document.getElementById('task-root')).visibility,
+    modalActive: document.documentElement.classList.contains('task-center-open'),
+  }));
+  console.log('TASK CENTER LAYOUT CHECK', JSON.stringify(taskCenterCheck));
+  if (taskCenterCheck.taskStackVisibility !== 'hidden' || !taskCenterCheck.modalActive) {
+    throw new Error('Task center did not suppress the duplicated task dock');
+  }
   await page.screenshot({ path: path.join(OUT, 'task-center.png') });
   await page.keyboard.press('Escape');
   await page.evaluate(() => {
@@ -689,6 +731,7 @@ async function main() {
   errors.forEach((error) => console.log(error));
   await browser.close();
   server.close();
+  if (errors.length) throw new Error(`UI console failures: ${errors.length}`);
 }
 
 main().catch((err) => {

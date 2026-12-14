@@ -51,7 +51,6 @@ const SOURCE_DEFS = {
   },
 };
 const SOURCE_IDS = ['official', 'bmclapi'];
-const MANUAL_SOURCE_IDS = ['official', 'bmclapi', 'fmm'];
 const TEST_HASH = '868c7a7c4d9358d631fa2f9abfc6bbf05d88292d';
 const TEST_ASSET_PATH = `${TEST_HASH.slice(0, 2)}/${TEST_HASH}`;
 const AUTO_PROBE_TTL = 2 * 60 * 1000;

@@ -104,6 +104,46 @@ function renderSettingsRoute() {
   const rangePct = ((sliderValue - 1024) / (hardMax - 1024)) * 100;
   const javaPath = config.javaPath || state.javaDetect?.java?.path || '';
   const detected = state.javaDetect;
+  if (window.pmcsReact?.mountSettings) {
+    window.pmcsReact.mountSettings($('#view'), {
+      version: state.boot.app.version,
+      electron: state.boot.app.electron,
+      platform: state.boot.app.platform,
+      arch: state.boot.app.arch,
+      config,
+      account: account ? { name: account.name, type: account.type } : null,
+      accountAvatar: account ? avatarData(account.name) : '',
+      memory: {
+        hardMax,
+        sliderValue,
+        rangePct,
+        label: formatMemoryMb(sliderValue),
+        totalLabel: formatMemoryMb(totalMb),
+        warnLabel: formatMemoryMb(warnAt),
+        hardMaxLabel: formatMemoryMb(hardMax),
+        warning: memoryWarning,
+        warningText: memory > hardMax
+          ? '当前分配已超过系统安全上限，已临时限制滑块；请立即下调。'
+          : '当前分配超过系统内存 50%，可能导致系统卡顿或游戏掉帧。',
+      },
+      java: {
+        path: javaPath,
+        status: javaPath ? (detected?.java ? `Java ${detected.java.major}` : '已指定路径') : '自动检测',
+      },
+      resourceScanSummary: resourceScanSummaryText(),
+      resourceScanRunning: state.resourceScan.running,
+      hasScanResult: Boolean(state.boot.resources?.lastScan),
+      speedTests: state.speedTests,
+      speedTesting: state.speedTesting,
+      updateChecking: Boolean(state.update?.checking),
+    });
+    requestAnimationFrame(() => {
+      paintSourceActual();
+      refreshSourceActual();
+      loadCacheInfo();
+    });
+    return;
+  }
   $('#view').innerHTML = `<div class="page-enter">
     <div class="page-head">
       <div class="page-head-copy">

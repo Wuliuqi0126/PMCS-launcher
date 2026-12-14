@@ -11,7 +11,6 @@ const { hashFile, readJson } = require('./util');
 
 const DISCOVERY_PORT = 24454;
 const MAGIC = 'OL_LAN_V1';
-const BEACON_INTERVAL = 2000;
 const ROOM_TTL = 7000;
 
 function localIPv4() {
@@ -207,12 +206,6 @@ function isVisualMod(mod) {
   if (!mod) return false;
   if (VISUAL_MOD_PROJECTS.has(String(mod.projectId || ''))) return true;
   return /(^|[-_.])(iris|sodium|oculus|rubidium)([-_.]|$)/i.test(String(mod.filename || ''));
-}
-
-function modMatchKey(mod) {
-  if (mod.projectId) return `p:${mod.projectId}`;
-  if (mod.sha1) return `s:${mod.sha1}`;
-  return `f:${String(mod.filename || '').toLowerCase()}`;
 }
 
 function compareInstanceConfig(hostConfig, localConfig, instance) {

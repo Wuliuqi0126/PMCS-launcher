@@ -34,7 +34,7 @@ function inMavenRange(version, range) {
   if (!value) return false;
   const expression = String(range || '').trim();
   if (!expression || expression === '*' || expression === 'any') return true;
-  const ranges = expression.match(/[\[(][^\])]*[\])]/g);
+  const ranges = expression.match(/(?:\[|\()[^\]]*(?:\]|\))/g);
   if (!ranges) return compareVersions(value, expression) === 0;
   for (const part of ranges) {
     const open = part[0] === '[';
@@ -301,7 +301,6 @@ function checkInstanceConfig(instance, modsDir, options = {}) {
     }
   }
 
-  const isLoaded = (id) => byId.get(String(id).toLowerCase());
   for (const mod of installed) {
     if (mod.loader === 'fabric' || mod.loader === 'quilt') {
       for (const dep of mod.dependencies || []) {

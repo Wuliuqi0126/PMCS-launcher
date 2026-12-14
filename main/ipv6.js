@@ -84,53 +84,6 @@ async function externalAddress() {
   return { address: '', source: '', error: '未检测到可用的 IPv6 公网出口' };
 }
 
-function readRule(name) {
-  if (process.platform !== 'win32') return null;
-  // netsh output is localized and uses the OEM code page, so parsing its
-  // Chinese labels as UTF-8 fails on many systems. PowerShell returns JSON
-  // with locale-independent field names instead.
-  try {
-    const safeName = String(name).replace(/'/g, "''");
-    const script = [
-      `$r = Get-NetFirewallRule -DisplayName '${safeName}' -ErrorAction SilentlyContinue | Select-Object -First 1`,
-      "if (-not $r) { '{\"exists\":false}'; exit 0 }",
-      '$p = $r | Get-NetFirewallPortFilter',
-      '[pscustomobject]@{ exists = $true; localPort = [string]$p.LocalPort; remoteAddress = [string]$p.RemoteAddress; enabled = [string]$r.Enabled } | ConvertTo-Json -Compress',
-    ].join('\n');
-    const result = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], {
-      encoding: 'utf8',
-      windowsHide: true,
-      timeout: 5000,
-    });
-    const text = String(result.stdout || '').replace(/^\uFEFF/, '').trim();
-    const data = JSON.parse(text);
-    if (data?.exists && String(data.enabled).toLowerCase() !== 'false') {
-      const range = String(data.localPort || '').trim();
-      const port = /^\d+$/.test(range) ? Number(range) : 0;
-      return { name, range, port, remoteAddress: String(data.remoteAddress || '') };
-    }
-    return null;
-  } catch (_) {
-    // Fallback for systems where the NetSecurity module is unavailable.
-  }
-  try {
-    const result = spawnSync('netsh', ['advfirewall', 'firewall', 'show', 'rule', `name=${name}`], {
-      encoding: 'utf8',
-      windowsHide: true,
-      timeout: 3500,
-    });
-    const text = String(result.stdout || '');
-    const knownRange = /(49152-65535)/.exec(text)?.[1] || '';
-    const match = /(?:LocalPort|本地端口):\s*(\S+)/i.exec(text);
-    const range = knownRange || (match ? String(match[1]).trim() : '');
-    if (!range) return null;
-    const port = /^\d+$/.test(range) ? Number(range) : 0;
-    return { name, range, port };
-  } catch (_) {
-    return null;
-  }
-}
-
 function ruleCovers(rule, port) {
   if (!rule) return false;
   const value = Number(port);
@@ -140,45 +93,6 @@ function ruleCovers(rule, port) {
   if (rule.range === 'Any' || rule.range === '*') return true;
   const range = /^(\d+)-(\d+)$/.exec(rule.range);
   return Boolean(range && value >= Number(range[1]) && value <= Number(range[2]));
-}
-
-function ruleInfo(port = 0) {
-  if (process.platform !== 'win32') return { exists: false, port: 0, admin: false };
-  const permanent = readRule(PERMANENT_RULE_NAME);
-  if (permanent && ruleCovers(permanent, port)) {
-    return { exists: true, port: permanent.port, range: permanent.range, permanent: true, name: permanent.name, admin: isAdmin() };
-  }
-  const dynamic = readRule(RULE_NAME);
-  if (dynamic && ruleCovers(dynamic, port)) {
-    return { exists: true, port: dynamic.port, range: dynamic.range, permanent: false, name: dynamic.name, admin: isAdmin() };
-  }
-  const found = permanent || dynamic;
-  return {
-    exists: false,
-    port: found?.port || 0,
-    range: found?.range || '',
-    permanent: Boolean(permanent),
-    name: found?.name || '',
-    admin: isAdmin(),
-  };
-}
-
-function listeningOnIpv6(port) {
-  if (!port) return false;
-  try {
-    const result = spawnSync('netstat', ['-ano', '-p', 'TCPv6'], {
-      encoding: 'utf8',
-      windowsHide: true,
-      timeout: 3500,
-    });
-    return String(result.stdout || '').split(/\r?\n/).some((line) => {
-      if (!/LISTENING/i.test(line)) return false;
-      const match = /\[[^\]]*\]:(\d+)\s+\[[^\]]*\]:\d+\s+LISTENING/i.exec(line);
-      return Boolean(match && Number(match[1]) === port);
-    });
-  } catch (_) {
-    return false;
-  }
 }
 
 async function isAdminAsync() {

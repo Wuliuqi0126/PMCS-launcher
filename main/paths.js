@@ -3,7 +3,6 @@
 const fs = require('fs');
 const fsp = fs.promises;
 const path = require('path');
-const crypto = require('crypto');
 
 const RESOURCE_KINDS = ['mods', 'resourcepacks', 'shaderpacks', 'modpacks'];
 
@@ -89,16 +88,6 @@ async function verify(src, dst, skip = []) {
     if (b.get(name) !== size) throw new Error(`迁移校验失败：${name} 大小不一致`);
   }
   return { files: a.size, bytes: [...a.values()].reduce((sum, value) => sum + value, 0) };
-}
-
-async function sha1File(file) {
-  const hash = crypto.createHash('sha1');
-  const stream = fs.createReadStream(file);
-  return new Promise((resolve, reject) => {
-    stream.on('data', (chunk) => hash.update(chunk));
-    stream.on('error', reject);
-    stream.on('end', () => resolve(hash.digest('hex')));
-  });
 }
 
 async function recreateLinks(state) {
