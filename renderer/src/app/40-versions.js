@@ -476,7 +476,7 @@ async function launchInstance(id, options = {}) {
   if (state.launchBusy.has(id)) return;
   if (!getAccount()) {
     openAccountModal({ firstRun: true });
-    toast('请先创建账户', '首次使用需要选择本地账户或微软账户', 'info', 5000);
+    toast('请先登录账户', '首次使用需要注册或登录月七通行证，或使用微软账号', 'info', 5000);
     return;
   }
   state.launchBusy.add(id);
@@ -669,7 +669,7 @@ async function openLogsModal(instanceId) {
     title: '运行日志',
     subtitle: instance ? `${instance.name} · 实时输出` : '最近一次游戏输出',
     wide: true,
-    body: `${offline ? `<div class="notice info">${icon('info', 14)}<span>离线账号模式：已隐藏 Realms 和 Mojang 正版验证错误。</span></div>` : ''}<div class="log-view" id="log-view"><span class="faint">正在读取日志…</span></div>
+    body: `${offline ? `<div class="notice info">${icon('info', 14)}<span>月七通行证（离线身份）模式：已隐藏 Realms 和 Mojang 正版验证错误。</span></div>` : ''}<div class="log-view" id="log-view"><span class="faint">正在读取日志…</span></div>
       <div class="log-foot">
         <span class="form-note" id="log-path">${h(instance ? `${state.boot.config.gameDir}\\logs` : '')}</span>
         <div style="display:flex;gap:7px">

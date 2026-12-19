@@ -200,14 +200,14 @@ export function HomePage({ data }) {
 
       <div className="home-section home-data-section">
         <div className="home-section-head">
-          <SectionTitle icon="shield" title="数据与账号" subtitle="本地优先，凭据只保存在这台电脑" />
+          <SectionTitle icon="shield" title="数据与账号" subtitle="账号走月七通行证，资料与皮肤库自动同步" />
           <button className="home-section-link" type="button" data-action="open-account">账号管理 <SvgIcon name="arrowRight" size={11} /></button>
         </div>
         <div className="home-quick-grid">
           <button className="home-quick-card" type="button" data-action="open-account">
             <span className="home-quick-icon"><SvgIcon name="user" size={17} /></span>
-            <strong>{account ? account.name : '创建账户'}</strong>
-            <p>{account?.type === 'microsoft' ? '微软账号，可加入正版服务器。' : account ? '当前为离线模式，支持单人游戏与离线服务器。' : '首次使用：选择本地账户或微软账户。'}</p>
+            <strong>{account ? account.name : '登录账户'}</strong>
+            <p>{account?.type === 'microsoft' ? '微软账号，可加入正版服务器。' : account ? '当前使用月七通行证，账号资料与皮肤库自动同步。' : '首次使用：注册或登录月七通行证，或使用微软账号。'}</p>
             <span className="home-quick-arrow"><SvgIcon name="chevronRight" /></span>
           </button>
           <button className="home-quick-card" type="button" data-action="open-game-dir">

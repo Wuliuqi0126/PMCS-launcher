@@ -4,6 +4,7 @@ import { InstancesPage } from './views/InstancesPage.jsx';
 import { HomePage } from './views/HomePage.jsx';
 import { SettingsPage } from './views/SettingsPage.jsx';
 import { VersionsPage } from './views/VersionsPage.jsx';
+import { ModsPage } from './views/ModsPage.jsx';
 
 function escapeHtml(value) {
   return String(value == null ? '' : value)
@@ -117,7 +118,7 @@ function Sidebar() {
       </button>
       <button className="account-card" id="account-card" type="button">
         <span className="avatar" id="account-avatar" />
-        <span className="account-meta"><strong id="account-name">Steve</strong><small id="account-type">离线账号</small></span>
+        <span className="account-meta"><strong id="account-name">Steve</strong><small id="account-type">未登录账号</small></span>
         <span className="account-chevron" data-icon="chevronRight" />
       </button>
       <div className="sidebar-footer">
@@ -192,11 +193,16 @@ function mountVersions(view, data) {
   mountReactView(view, 'versions', <VersionsPage data={data} />);
 }
 
+function mountMods(view, data) {
+  mountReactView(view, 'mods', <ModsPage data={data} />);
+}
+
 window.pmcsReact = {
   mountHome,
   mountInstances,
   mountSettings,
   mountVersions,
+  mountMods,
   unmountView: unmountReactView,
 };
 

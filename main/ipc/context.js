@@ -16,6 +16,7 @@ const REQUIRED_SERVICES = Object.freeze([
   'paths',
   'updater',
   'skins',
+  'assetSync',
   'cacheManager',
   'components',
   'tailscale',

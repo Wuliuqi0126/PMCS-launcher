@@ -1558,6 +1558,10 @@ body.scan-open .task-stack {
 .tab-row { display: flex; gap: 4px; margin-bottom: 18px; padding: 3px; border-radius: 9px; background: rgba(0, 0, 0, .2); border: 1px solid var(--line); }
 .tab-row button { flex: 1; height: 32px; border: 0; border-radius: 7px; background: transparent; color: var(--muted); font-size: var(--fs-2xs); font-weight: 600; }
 .tab-row button.active { background: rgba(255, 255, 255, .08); color: var(--text); }
+.account-pass-switch { display: flex; gap: 4px; margin-bottom: 14px; }
+.account-pass-switch button { height: 28px; padding: 0 12px; border-radius: 7px; border: 1px solid var(--line); background: transparent; color: var(--muted); font-size: var(--fs-2xs); font-weight: 600; }
+.account-pass-switch button.active { background: rgba(110, 231, 149, .1); border-color: rgba(110, 231, 149, .3); color: var(--accent); }
+#pass-player-field[hidden] { display: none; }
 .ms-code {
   display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap;
   padding: 18px; margin: 6px 0 10px; border-radius: 12px; border: 1px dashed rgba(110, 231, 149, .3);

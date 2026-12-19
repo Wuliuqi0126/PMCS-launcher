@@ -13,6 +13,7 @@ function registerGameIpc(handle, context) {
     modCheck,
     shaderLoader,
     accounts,
+    assetSync,
     java,
     tasks,
     backups,
@@ -109,8 +110,21 @@ function registerGameIpc(handle, context) {
   handle('launch:running', async () => launcher.status());
 
   handle('accounts:list', async () => accounts.list());
-  handle('accounts:addOffline', async (_event, name) => accounts.addOffline(name));
-  handle('accounts:setActive', async (_event, id) => accounts.setActive(String(id)));
+  handle('accounts:passRegister', async (_event, payload) => {
+    const account = await accounts.registerYueQiPass(payload || {});
+    assetSync?.afterLogin(account.id, 'login').catch(() => {});
+    return account;
+  });
+  handle('accounts:passLogin', async (_event, payload) => {
+    const account = await accounts.loginYueQiPass(payload || {});
+    assetSync?.afterLogin(account.id, 'login').catch(() => {});
+    return account;
+  });
+  handle('accounts:setActive', async (_event, id) => {
+    const account = accounts.setActive(String(id));
+    if (account?.type === 'yueqi-pass') assetSync?.afterLogin(account.id, 'account').catch(() => {});
+    return account;
+  });
   handle('accounts:remove', async (_event, id) => accounts.remove(String(id)));
   handle('accounts:msStart', async (_event, clientId) => accounts.startMicrosoftLogin(clientId));
   handle('accounts:msPoll', async (_event, payload) => accounts.pollMicrosoftLogin(payload?.deviceCode, payload?.clientId));

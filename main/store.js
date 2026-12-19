@@ -16,6 +16,7 @@ const DEFAULT_CONFIG = {
   closeOnLaunch: false,
   showGameLog: true,
   msClientId: '',
+  yqPassBaseUrl: '',
   activeAccountId: '',
   announcementSeenVersion: '',
   autoCheckUpdates: true,

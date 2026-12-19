@@ -1,4 +1,10 @@
 const MS_DEFAULT_CLIENT_ID = '19141abb-3b54-415c-a648-5ce6ac5ca68f';
+
+function accountTypeLabel(type) {
+  if (type === 'microsoft') return '微软账号';
+  if (type === 'yueqi-pass') return '月七通行证';
+  return '账号';
+}
 function speedSourceLabel(id) {
   return { official: '官方', bmclapi: 'BMCLAPI', fmm: 'FMM' }[id] || id || '—';
 }
@@ -313,11 +319,11 @@ function renderSettingsRoute() {
       </section>
 
       <section class="panel settings-panel">
-        <div class="settings-head"><span class="head-icon">${icon('user', 16)}</span><div><h3>账号</h3><p>离线账号或微软账号</p></div></div>
+        <div class="settings-head"><span class="head-icon">${icon('user', 16)}</span><div><h3>账号</h3><p>月七通行证或微软账号</p></div></div>
         <div class="setting-row">
-          <div class="setting-info"><strong>当前账号</strong><p>${account?.type === 'microsoft' ? '微软账号，可进入正版服务器。' : '离线账号，仅用于单人游戏与离线服务器。'}</p></div>
+          <div class="setting-info"><strong>当前账号</strong><p>${account?.type === 'microsoft' ? '微软账号，可进入正版服务器。' : account?.type === 'yueqi-pass' ? '月七通行证，可在启动器内注册 / 登录，账号资料与皮肤库自动同步。' : '尚未登录账号。'}</p></div>
           <div class="setting-control">
-            <div class="account-row">${account ? avatar(account.name) : ''}<div><strong>${h(account?.name || '—')}</strong><span>${account?.type === 'microsoft' ? 'Microsoft' : 'Offline'}</span></div></div>
+            <div class="account-row">${account ? avatar(account.name) : ''}<div><strong>${h(account?.name || '—')}</strong><span>${account?.type === 'microsoft' ? 'Microsoft' : account?.type === 'yueqi-pass' ? 'YueQi Pass' : '—'}</span></div></div>
             <button class="btn btn-secondary btn-sm" data-action="open-account">${icon('users', 13)} 管理</button>
           </div>
         </div>
@@ -893,10 +899,10 @@ function openAccountModal(options = {}) {
   let pollTimer = null;
   let pollBusy = false;
   const dialog = openModal({
-    title: firstRun ? '首次使用 · 创建账户' : '账号管理',
+    title: firstRun ? '首次使用 · 登录账户' : '账号管理',
     subtitle: firstRun
-      ? '选择一个账户类型开始。本地账户无需联网；微软账户用于正版验证与多人服务器。'
-      : '离线账号无需联网；微软账号用于正版验证与多人服务器。',
+      ? '用月七通行证注册 / 登录，或使用微软账号。'
+      : '月七通行证（注册 / 登录）与微软账号；切换后左下角会显示当前账号。',
     wide: true,
     closable: !firstRun,
     body: renderAccountModalBody(firstRun),
@@ -949,21 +955,55 @@ function openAccountModal(options = {}) {
         });
       });
 
-      $('#offline-account-form', root)?.addEventListener('submit', async (event) => {
+      let passMode = 'login';
+      const passForm = $('#pass-account-form', root);
+      const passError = $('#pass-error', root);
+      const passSubmit = $('#pass-submit', root);
+      const passPlayerField = $('#pass-player-field', root);
+      const setPassMode = (next) => {
+        passMode = next === 'register' ? 'register' : 'login';
+        root.querySelectorAll('[data-pass-mode]').forEach((btn) => btn.classList.toggle('active', btn.dataset.passMode === passMode));
+        if (passPlayerField) passPlayerField.hidden = passMode !== 'register';
+        if (passSubmit) passSubmit.textContent = passMode === 'register' ? '注册并登录月七通行证' : '登录月七通行证';
+        if (passError) { passError.hidden = true; passError.textContent = ''; }
+        const passwordInput = $('#pass-password', root);
+        if (passwordInput) {
+          passwordInput.placeholder = passMode === 'register' ? '至少 8 位' : '输入密码';
+          passwordInput.autocomplete = passMode === 'register' ? 'new-password' : 'current-password';
+        }
+      };
+      root.querySelectorAll('[data-pass-mode]').forEach((btn) => btn.addEventListener('click', () => setPassMode(btn.dataset.passMode)));
+      passForm?.addEventListener('submit', async (event) => {
         event.preventDefault();
-        const input = $('#offline-name', root);
-        const error = $('#offline-error', root);
-        error.hidden = true;
+        if (passForm.dataset.busy === '1') return;
+        if (passError) { passError.hidden = true; passError.textContent = ''; }
+        const username = ($('#pass-username', root)?.value || '').trim();
+        const password = $('#pass-password', root)?.value || '';
+        const playerName = ($('#pass-player', root)?.value || '').trim();
+        const fail = (message) => { if (passError) { passError.hidden = false; passError.textContent = message; } };
+        if (!username) { fail('请填写月七通行证用户名'); return; }
+        if (!/^[A-Za-z0-9_]{3,16}$/.test(username)) { fail('用户名需为 3–16 位字母、数字或下划线'); return; }
+        if (!password) { fail('请填写密码'); return; }
+        if (passMode === 'register') {
+          if (password.length < 8) { fail('密码至少需要 8 位'); return; }
+          const gameName = playerName || username;
+          if (!/^[A-Za-z0-9_]{3,16}$/.test(gameName)) { fail('玩家名需为 3–16 位字母、数字或下划线'); return; }
+        }
+        passForm.dataset.busy = '1';
+        if (passSubmit) { passSubmit.disabled = true; passSubmit.innerHTML = '<span class="spinner"></span> 正在连接月七通行证服务器…'; }
         try {
-          await api.invoke('accounts:addOffline', input.value);
+          const account = passMode === 'register'
+            ? await api.invoke('accounts:passRegister', { username, password, playerName })
+            : await api.invoke('accounts:passLogin', { username, password });
           await reloadBoot(false);
           renderShell();
           close();
           renderRoute();
-          toast('离线账号已添加', getAccount()?.name || '', 'success');
+          toast(passMode === 'register' ? '注册成功，已登录月七通行证' : '月七通行证登录成功', account?.name || '', 'success', 5000);
         } catch (err) {
-          error.hidden = false;
-          error.textContent = err.message || String(err);
+          if (passError) { passError.hidden = false; passError.textContent = err.message || String(err); }
+          if (passSubmit) { passSubmit.disabled = false; passSubmit.textContent = passMode === 'register' ? '注册并登录月七通行证' : '登录月七通行证'; }
+          passForm.dataset.busy = '';
         }
       });
 
@@ -1046,31 +1086,47 @@ function openAccountModal(options = {}) {
 function renderAccountModalBody(firstRun = false) {
   const accounts = state.boot.accounts.accounts;
   const activeId = state.boot.accounts.activeId;
+  const activeAccount = accounts.find((account) => account.id === activeId);
+  const assetsNotice = activeAccount?.type === 'yueqi-pass'
+    ? `<div class="notice info" id="account-assets-notice">${icon('shield', 16)}<span id="account-assets-text">${h(assetSyncText(state.boot.assets))}</span></div>`
+    : '';
   const list = accounts.length ? `<div class="account-list">
     ${accounts.map((account) => `<div class="account-item ${account.id === activeId ? 'active' : ''}">
       ${avatar(account.name)}
-      <div class="account-row"><div><strong>${h(account.name)}</strong><span>${account.type === 'microsoft' ? '微软账号' : '离线账号'}${account.id === activeId ? ' · 当前使用' : ''}</span></div></div>
+      <div class="account-row"><div><strong>${h(account.name)}</strong><span>${accountTypeLabel(account.type)}${account.expired ? ' · 登录已过期' : ''}${account.id === activeId ? ' · 当前使用' : ''}</span></div></div>
       <div class="account-item-actions">
         ${account.id === activeId ? '<span class="chip green">使用中</span>' : `<button class="btn btn-sm btn-ghost" data-select-account="${h(account.id)}">使用</button>`}
         <button class="icon-btn danger" title="移除账号" data-remove-account="${h(account.id)}">${icon('trash', 14)}</button>
       </div>
     </div>`).join('')}
   </div>` : '';
-  return `${list}
-  ${firstRun ? `<div class="notice info">${icon('user', 16)}<span>首次使用需要创建一个账户。本地账户适合单人和离线服务器；微软账户可加入正版验证服务器。之后可以在左下角随时切换。</span></div>` : ''}
+  return `${list}${assetsNotice}
+  ${firstRun ? `<div class="notice info">${icon('user', 16)}<span>首次使用需要登录账户：月七通行证可以在下方直接注册，账号在月七启动器与 PMCS launcher 通用；微软账号用于正版验证服务器。之后可以在左下角随时切换。</span></div>` : ''}
   <div class="tab-row">
-    <button type="button" class="active" data-account-tab="offline">离线账号</button>
+    <button type="button" class="active" data-account-tab="yueqi">用月七通行证登录</button>
     <button type="button" data-account-tab="microsoft">微软登录</button>
   </div>
-  <div data-account-pane="offline">
-    <form id="offline-account-form" autocomplete="off">
-      <div class="form-error" id="offline-error" hidden></div>
+  <div data-account-pane="yueqi">
+    <div class="account-pass-switch">
+      <button type="button" class="active" data-pass-mode="login">登录</button>
+      <button type="button" data-pass-mode="register">注册通行证</button>
+    </div>
+    <form id="pass-account-form" autocomplete="off">
+      <div class="form-error" id="pass-error" hidden></div>
       <div class="field">
-        <label for="offline-name">玩家名</label>
-        <input class="input" id="offline-name" maxlength="16" placeholder="3–16 位字母、数字或下划线" value="${h(getAccount()?.type === 'offline' ? getAccount().name : '')}">
-        <div class="field-hint">离线账号的 UUID 根据玩家名生成。请不要用它进入需要正版验证的服务器。</div>
+        <label for="pass-username">月七通行证用户名</label>
+        <input class="input" id="pass-username" maxlength="16" placeholder="3–16 位字母、数字或下划线" autocomplete="username">
       </div>
-      <button class="btn btn-primary btn-block" type="submit">${icon('plus', 15)} 添加并使用离线账号</button>
+      <div class="field">
+        <label for="pass-password">密码</label>
+        <input class="input" id="pass-password" type="password" maxlength="128" placeholder="输入密码" autocomplete="current-password">
+      </div>
+      <div class="field" id="pass-player-field" hidden>
+        <label for="pass-player">游戏内玩家名</label>
+        <input class="input" id="pass-player" maxlength="16" placeholder="3–16 位字母、数字或下划线（留空则用用户名）">
+      </div>
+      <button class="btn btn-primary btn-block" type="submit" id="pass-submit">登录月七通行证</button>
+      <p class="form-note">月七通行证保存在月七启动器官网服务器，密码只以加密散列存储；注册成功后会自动登录，并可在月七启动器与 PMCS launcher 通用。登录后会自动同步账号资料与皮肤库到云端。</p>
     </form>
   </div>
   <div data-account-pane="microsoft" hidden>
@@ -1083,7 +1139,7 @@ function renderAccountModalBody(firstRun = false) {
         <button class="btn btn-ghost" type="button" data-ms-azure>如何获取？</button>
       </div>
     </div>
-    <p class="form-note">微软账号登录依赖微软服务。若无法连接，请使用离线账号进行单人游戏。</p>
+    <p class="form-note">微软账号登录依赖微软服务。若无法连接，请使用月七通行证登录。</p>
   </div>`;
 }
 

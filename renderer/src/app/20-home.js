@@ -185,14 +185,14 @@ function renderHomeRoute() {
 
     <div class="home-section home-data-section">
       <div class="home-section-head">
-        <div class="home-section-title">${icon('shield', 16)} <span>数据与账号</span><small>本地优先，凭据只保存在这台电脑</small></div>
+        <div class="home-section-title">${icon('shield', 16)} <span>数据与账号</span><small>账号走月七通行证，资料与皮肤库自动同步</small></div>
         <button class="home-section-link" data-action="open-account">账号管理 ${icon('arrowRight', 11)}</button>
       </div>
       <div class="home-quick-grid">
         <button class="home-quick-card" data-action="open-account">
           <span class="home-quick-icon">${icon('user', 17)}</span>
-          <strong>${account ? h(account.name) : '创建账户'}</strong>
-          <p>${account?.type === 'microsoft' ? '微软账号，可加入正版服务器。' : account ? '当前为离线模式，支持单人游戏与离线服务器。' : '首次使用：选择本地账户或微软账户。'}</p>
+          <strong>${account ? h(account.name) : '登录账户'}</strong>
+          <p>${account?.type === 'microsoft' ? '微软账号，可加入正版服务器。' : account ? '当前使用月七通行证，账号资料与皮肤库自动同步。' : '首次使用：注册或登录月七通行证，或使用微软账号。'}</p>
           <span class="home-quick-arrow">${icon('chevronRight', 15)}</span>
         </button>
         <button class="home-quick-card" data-action="open-game-dir">

@@ -11,6 +11,7 @@ const { createInstaller } = require('./installer');
 const { createLauncher } = require('./launch');
 const { createMods } = require('./modrinth');
 const { createSkins } = require('./skins');
+const { createAssetSync } = require('./asset-sync');
 const { createCache } = require('./cache');
 const { createGuides } = require('./guide');
 const { createLanService } = require('./lan');
@@ -100,6 +101,7 @@ let modpacks = null;
 let paths = null;
 let updater = null;
 let skins = null;
+let assetSync = null;
 let cacheManager = null;
 let guides = null;
 let components = null;
@@ -306,6 +308,7 @@ function buildBootstrap() {
     sourceActive: getActiveSource(),
     sourceLabel: sourceLabel(getActiveSource()),
     accounts: accounts.list(),
+    assets: assetSync ? assetSync.status() : null,
     library: store.libraryPublic(),
     backup: backups ? backups.latest() : null,
     resources: resources ? resources.summary() : null,
@@ -343,6 +346,7 @@ function registerIpc() {
     paths,
     updater,
     skins,
+    assetSync,
     cacheManager,
     components,
     tailscale,
@@ -448,6 +452,13 @@ app.whenReady().then(() => {
   });
   saveShare.start();
   skins = createSkins({ store, mods, accounts, getWindow: () => mainWindow });
+  assetSync = createAssetSync({
+    store,
+    accounts,
+    skins,
+    onUpdate: (payload) => broadcast('assets:changed', payload),
+    onLog: (text) => logLine(`asset sync: ${text}`),
+  });
   cacheManager = createCache({ store, app });
   guides = createGuides({ app, openExternal: (url) => shell.openExternal(url) });
   components = createComponents({ store, mods, launcher });
@@ -481,6 +492,12 @@ app.whenReady().then(() => {
   installer.reconcileInstances();
   createWindow();
   createTray();
+  setTimeout(() => {
+    const active = accounts.getActive();
+    if (active?.type === 'yueqi-pass') {
+      assetSync.afterLogin(active.id, 'startup').catch((err) => logLine(`asset startup sync failed: ${err.message}`));
+    }
+  }, 1500).unref?.();
   if (store.config.downloadSource === 'auto') {
     setTimeout(() => {
       ensureFastestSource().catch((err) => logLine(`auto source probe failed: ${err.message}`));

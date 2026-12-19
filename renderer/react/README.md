@@ -7,6 +7,7 @@
 - `views/InstancesPage.jsx`：已迁移的实例管理页面，通过 `data-action` 复用现有业务动作。
 - `views/SettingsPage.jsx`：已迁移的设置主页面，表单仍复用现有保存和迁移逻辑。
 - `views/VersionsPage.jsx`：已迁移的版本库主页面，包含最新版、筛选、列表和已下载视图。
+- `views/ModsPage.jsx`：已迁移的模组市场页面，包含搜索结果、已安装列表、光影、皮肤和分页状态。
 - `react-bundle.js`：由 `scripts/build-renderer.js` 使用 esbuild 打包生成，`index.html` 只加载这个入口。
 - `../app.js`：现有业务引擎（路由、IPC、任务、实例、联机等），由 React 根组件在挂载后动态导入，继续管理 `#view` 内容。
 

@@ -393,6 +393,19 @@ function isRunning(id) {
   return state.running.has(id);
 }
 
+function assetSyncText(assets) {
+  if (!assets) return '登录后会自动同步账号资料与皮肤库到云端。';
+  if (assets.status === 'syncing') return '正在同步账号资料与皮肤库…';
+  if (assets.status === 'error') return `云端资产同步失败：${assets.error || '请稍后再试'}`;
+  if (assets.status === 'synced') {
+    const parts = [`${assets.skins || 0} 个皮肤`];
+    if (assets.restoredSkins > 0) parts.push(`恢复 ${assets.restoredSkins} 个`);
+    if (assets.appliedRestored) parts.push('已恢复选择的皮肤');
+    return `云端资产已同步：${parts.join(' · ')}`;
+  }
+  return '登录后会自动同步账号资料与皮肤库到云端。';
+}
+
 function toast(title, message = '', type = 'success', timeout = 4600) {
   const root = $('#toast-root');
   if (!root) return;
@@ -1257,12 +1270,12 @@ function renderShell() {
   if (accountCard && account) {
     accountCard.innerHTML = `
       ${avatar(account.name)}
-      <span class="account-meta"><strong>${h(account.name)}</strong><small>${account.type === 'microsoft' ? '微软账号' : '离线账号'}</small></span>
+      <span class="account-meta"><strong>${h(account.name)}</strong><small>${accountTypeLabel(account.type)}${account.expired ? ' · 登录已过期' : ''}</small></span>
       <span class="account-chevron">${icon('chevronRight', 16)}</span>`;
   } else if (accountCard) {
     accountCard.innerHTML = `
       ${avatar('?')}
-      <span class="account-meta"><strong>创建账户</strong><small>首次使用 · 本地或微软</small></span>
+      <span class="account-meta"><strong>登录账户</strong><small>月七通行证 / 微软</small></span>
       <span class="account-chevron">${icon('chevronRight', 16)}</span>`;
   }
   updateVersionNavBadge();
@@ -1511,6 +1524,17 @@ function bindGlobalEvents() {
       const instance = getInstance(payload.instanceId);
       toast('游戏已退出', instance ? `实例「${instance.name}」已关闭` : `退出代码 ${payload.code}`, payload.code === 0 ? 'info' : 'error', 5000);
       await reloadBoot(false);
+    });
+    api.on('assets:changed', (payload) => {
+      if (state.boot) state.boot.assets = payload || null;
+      const notice = document.getElementById('account-assets-text');
+      if (notice) notice.textContent = assetSyncText(payload);
+      if (payload?.status === 'synced' && (payload.reason === 'login' || payload.reason === 'account')) {
+        const detail = `皮肤 ${payload.skins || 0} 个${payload.restoredSkins ? ` · 已恢复 ${payload.restoredSkins} 个` : ''}${payload.appliedRestored ? ' · 已应用云端皮肤' : ''}`;
+        toast('账号资产已同步', detail, 'success', 5200);
+      } else if (payload?.status === 'error' && payload.reason === 'login') {
+        toast('账号资产同步失败', payload.error || '请稍后重试', 'error', 6500);
+      }
     });
     api.on('game:log', (payload) => {
       if (state.logModal && state.logModal.instanceId === payload.instanceId) {

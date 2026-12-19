@@ -64,7 +64,8 @@ const INVOKE_CHANNELS = Object.freeze([
   'lan:preflight',
   'lan:inspectRemote',
   'accounts:list',
-  'accounts:addOffline',
+  'accounts:passRegister',
+  'accounts:passLogin',
   'accounts:setActive',
   'accounts:remove',
   'accounts:msStart',
@@ -136,6 +137,7 @@ const EVENT_CHANNELS = Object.freeze([
   'resources:scan-progress',
   'resources:scan-done',
   'saves:changed',
+  'assets:changed',
 ]);
 
 const invokeChannelSet = new Set(INVOKE_CHANNELS);

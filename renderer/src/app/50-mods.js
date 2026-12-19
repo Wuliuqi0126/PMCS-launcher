@@ -1,3 +1,111 @@
+function modsPresentation(module) {
+  const isShader = module === 'shaders';
+  const isSkin = module === 'skins';
+  const isModpack = module === 'modpacks';
+  const isResourcepack = module === 'resourcepacks';
+  const page = isSkin
+    ? { eyebrow: 'Skin Library', title: '皮肤库', subtitle: '导入本地皮肤、预览并管理皮肤文件；在线皮肤资源站可从这里直达。' }
+    : isShader
+      ? { eyebrow: 'Shader Library', title: '光影库', subtitle: '搜索兼容当前游戏版本的光影包，安装后放入实例 shaderpacks 目录。' }
+      : isModpack
+        ? { eyebrow: 'Modpack Library', title: '玩法整合包', subtitle: '搜索 Modrinth / CurseForge 整合包，安装时自动创建匹配版本和加载器的实例。' }
+        : isResourcepack
+          ? { eyebrow: 'Resource Pack Library', title: '材质包市场', subtitle: '搜索 Modrinth / CurseForge 材质包，安装到当前实例的 resourcepacks 目录。' }
+          : { eyebrow: 'Mod Library', title: '模组市场', subtitle: '搜索与当前实例版本、加载器兼容的模组，自动安装所需前置依赖。' };
+  return {
+    ...page,
+    isShader,
+    isSkin,
+    isModpack,
+    isResourcepack,
+    folderAction: isSkin ? 'open-skins-folder' : isShader ? 'open-shaderpacks-folder' : isModpack ? 'open-modpacks-folder' : isResourcepack ? 'open-resourcepacks-folder' : 'open-mods-folder',
+    folderLabel: isSkin ? '皮肤文件夹' : isShader ? '光影文件夹' : isModpack ? '整合包文件夹' : isResourcepack ? '材质包文件夹' : '模组文件夹',
+    contentLabel: isShader ? '光影' : isModpack ? '整合包' : isResourcepack ? '材质包' : '模组',
+    sourceIcon: isShader ? 'sun' : isModpack ? 'layers' : isResourcepack ? 'folder' : 'box',
+    sourceTitle: isShader ? '聚合光影库' : isModpack ? '聚合整合包库' : isResourcepack ? '聚合材质包库' : '聚合模组库',
+    searchPlaceholder: isShader
+      ? '搜索光影，支持中文：光影 / 低配 / 卡通…'
+      : isModpack
+        ? '搜索整合包：生存 / 科技 / 冒险 / 空岛…'
+        : isResourcepack
+          ? '搜索材质包：原版风格 / 卡通 / 写实…'
+          : '搜索模组，支持中文：钠 / 优化 / 机械动力…',
+  };
+}
+
+function modsQueryHint() {
+  const data = state.mods.data;
+  const original = String(state.mods.query || '').trim();
+  const chinese = /[\u3400-\u9fff]/.test(original);
+  if (!data || !chinese || !original) return null;
+  if (data.translated && data.searchQuery && data.searchQuery !== original) {
+    return { type: 'translated', original, searchQuery: data.searchQuery };
+  }
+  return { type: 'unknown', original };
+}
+
+function buildModsReactModel() {
+  const target = currentTargetInstance();
+  const instances = state.boot.library.instances;
+  const module = ['mods', 'shaders', 'skins', 'modpacks', 'resourcepacks'].includes(state.mods.module) ? state.mods.module : 'mods';
+  const presentation = modsPresentation(module);
+  const vanilla = target?.loader === 'vanilla';
+  const loader = target ? loaderInfo(target.loader) : null;
+  return {
+    page: presentation,
+    emptyMode: !instances.length ? 'no-instances' : !target ? 'no-target' : '',
+    instances: instances.map((item) => ({
+      id: item.id,
+      name: item.name,
+      versionId: item.versionId,
+      loaderLabel: loaderInfo(item.loader).label,
+    })),
+    target: target ? {
+      id: target.id,
+      versionId: target.versionId,
+      loader: target.loader,
+      loaderLabel: loader.label,
+      loaderTone: target.loader === 'vanilla' ? 'green' : target.loader === 'fabric' || target.loader === 'quilt' ? 'amber' : 'blue',
+    } : null,
+    module,
+    contentLabel: presentation.contentLabel,
+    tab: state.mods.tab,
+    query: state.mods.query,
+    sort: state.mods.sort,
+    mirror: state.mods.mirror,
+    refreshing: state.mods.refreshing,
+    installedCount: state.mods.installed.length,
+    vanillaModWarning: Boolean(vanilla && module === 'mods'),
+    searchVisible: (module !== 'mods' || !vanilla) && state.mods.tab === 'discover',
+    searchPlaceholder: presentation.searchPlaceholder,
+    sourceIcon: presentation.sourceIcon,
+    sourceTitle: presentation.sourceTitle,
+    content: {
+      module,
+      contentLabel: presentation.contentLabel,
+      target: target ? {
+        id: target.id,
+        name: target.name,
+        loader: target.loader,
+        loaderLabel: loader.label,
+        versionId: target.versionId,
+      } : null,
+      tab: state.mods.tab,
+      loading: state.mods.loading,
+      error: state.mods.error,
+      installedLoading: state.mods.installedLoading,
+      installed: state.mods.installed,
+      installing: [...state.modInstalling],
+      hits: state.mods.data?.hits || [],
+      total: state.mods.data?.total || 0,
+      query: state.mods.query,
+      queryHint: modsQueryHint(),
+      skins: state.skins,
+      hasData: Boolean(state.mods.data),
+    },
+  };
+}
+
 function renderModsRoute() {
   const target = currentTargetInstance();
   if (target && state.mods.instanceId !== target.id) resetModsState();
@@ -18,6 +126,24 @@ function renderModsRoute() {
           : { eyebrow: 'Mod Library', title: '模组市场', subtitle: '搜索与当前实例版本、加载器兼容的模组，自动安装所需前置依赖。' };
   const folderAction = isSkin ? 'open-skins-folder' : isShader ? 'open-shaderpacks-folder' : isModpack ? 'open-modpacks-folder' : isResourcepack ? 'open-resourcepacks-folder' : 'open-mods-folder';
   const folderLabel = isSkin ? '皮肤文件夹' : isShader ? '光影文件夹' : isModpack ? '整合包文件夹' : isResourcepack ? '材质包文件夹' : '模组文件夹';
+  const vanilla = target?.loader === 'vanilla';
+  const loader = target ? loaderInfo(target.loader) : null;
+  if (window.pmcsReact?.mountMods) {
+    const emptyMode = !instances.length ? 'no-instances' : !target ? 'no-target' : '';
+    window.pmcsReact.mountMods($('#view'), buildModsReactModel());
+    if (!emptyMode) {
+      requestAnimationFrame(() => {
+        paintModsContent();
+        if (isSkin) {
+          loadSkins();
+          return;
+        }
+        if (vanilla && module === 'mods') return;
+        if (!state.mods.data && !state.mods.loading) loadModsData();
+      });
+    }
+    return;
+  }
   const pageHead = `<div class="page-head">
     <div class="page-head-copy">
       <div class="eyebrow">${pageCopy.eyebrow}</div>
@@ -49,8 +175,6 @@ function renderModsRoute() {
     return;
   }
 
-  const vanilla = target.loader === 'vanilla';
-  const loader = loaderInfo(target.loader);
   const moduleTabs = `<div class="mods-module-tabs">
     <button class="mods-module ${module === 'mods' ? 'active' : ''}" data-action="mods-module" data-module="mods">${icon('box', 15)} 模组</button>
     <button class="mods-module ${module === 'modpacks' ? 'active' : ''}" data-action="mods-module" data-module="modpacks">${icon('layers', 15)} 整合包</button>
@@ -282,6 +406,10 @@ function updateModsQueryHint() {
 }
 
 function paintModsContent() {
+  if (window.pmcsReact?.mountMods) {
+    window.pmcsReact.mountMods($('#view'), buildModsReactModel());
+    return;
+  }
   const box = $('#mods-content');
   if (!box) return;
   if (state.mods.module === 'skins') { paintSkinsContent(); return; }
@@ -361,6 +489,10 @@ async function loadSkins(force = false) {
 }
 
 function paintSkinsContent() {
+  if (window.pmcsReact?.mountMods) {
+    window.pmcsReact.mountMods($('#view'), buildModsReactModel());
+    return;
+  }
   const box = $('#mods-content');
   if (!box) return;
   const items = state.skins.items || [];

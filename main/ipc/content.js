@@ -11,6 +11,7 @@ function registerContentIpc(handle, context) {
     modpacks,
     tasks,
     skins,
+    assetSync,
     components,
     shaderLoader,
     modCleanup,
@@ -61,9 +62,21 @@ function registerContentIpc(handle, context) {
   });
 
   handle('skins:list', async () => skins.list());
-  handle('skins:import', async () => skins.importSkin());
-  handle('skins:remove', async (_event, filename) => skins.remove(String(filename)));
-  handle('skins:apply', async (_event, filename, instanceId) => skins.apply(String(filename), String(instanceId || '')));
+  handle('skins:import', async () => {
+    const result = await skins.importSkin();
+    if (!result?.canceled) assetSync?.queueUpload('skin');
+    return result;
+  });
+  handle('skins:remove', async (_event, filename) => {
+    const result = skins.remove(String(filename));
+    assetSync?.queueUpload('skin');
+    return result;
+  });
+  handle('skins:apply', async (_event, filename, instanceId) => {
+    const result = await skins.apply(String(filename), String(instanceId || ''));
+    assetSync?.queueUpload('skin');
+    return result;
+  });
   handle('skins:openFolder', async () => skins.openFolder());
 
   handle('mods:toggle', async (_event, payload) => {

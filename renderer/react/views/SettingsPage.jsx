@@ -253,11 +253,11 @@ export function SettingsPage({ data }) {
           </div>
         </SettingsSection>
 
-        <SettingsSection icon="user" title="账号" subtitle="离线账号或微软账号">
-          <SettingRow title="当前账号" description={account?.type === 'microsoft' ? '微软账号，可进入正版服务器。' : '离线账号，仅用于单人游戏与离线服务器。'}>
+        <SettingsSection icon="user" title="账号" subtitle="月七通行证或微软账号">
+          <SettingRow title="当前账号" description={account?.type === 'microsoft' ? '微软账号，可进入正版服务器。' : account?.type === 'yueqi-pass' ? '月七通行证，可在启动器内注册 / 登录，账号资料与皮肤库自动同步。' : '尚未登录账号。'}>
             <div className="account-row">
               {account ? <span className="avatar"><img src={data.accountAvatar} alt={account.name} draggable="false" /></span> : null}
-              <div><strong>{account?.name || '—'}</strong><span>{account?.type === 'microsoft' ? 'Microsoft' : 'Offline'}</span></div>
+              <div><strong>{account?.name || '—'}</strong><span>{account?.type === 'microsoft' ? 'Microsoft' : account?.type === 'yueqi-pass' ? 'YueQi Pass' : '—'}</span></div>
             </div>
             <button className="btn btn-secondary btn-sm" type="button" data-action="open-account"><SvgIcon name="users" size={13} /> 管理</button>
           </SettingRow>

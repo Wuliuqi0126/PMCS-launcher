@@ -76,7 +76,8 @@ var require_ipc_contract = __commonJS({
       "lan:preflight",
       "lan:inspectRemote",
       "accounts:list",
-      "accounts:addOffline",
+      "accounts:passRegister",
+      "accounts:passLogin",
       "accounts:setActive",
       "accounts:remove",
       "accounts:msStart",
@@ -146,7 +147,8 @@ var require_ipc_contract = __commonJS({
       "app:closeRequest",
       "resources:scan-progress",
       "resources:scan-done",
-      "saves:changed"
+      "saves:changed",
+      "assets:changed"
     ]);
     var invokeChannelSet = new Set(INVOKE_CHANNELS);
     var eventChannelSet = new Set(EVENT_CHANNELS);
