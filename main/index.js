@@ -15,6 +15,7 @@ const { createAssetSync } = require('./asset-sync');
 const { createCache } = require('./cache');
 const { createGuides } = require('./guide');
 const { createLanService } = require('./lan');
+const { createSocialService } = require('./social');
 const { createNetworkInfo } = require('./network-info');
 const ipv6 = require('./ipv6');
 const { createInviteService } = require('./invite');
@@ -112,6 +113,7 @@ let resources = null;
 let offlineLan = null;
 let saveShare = null;
 let lan = null;
+let social = null;
 let networkInfo = null;
 let resourceShare = null;
 let invite = null;
@@ -309,6 +311,7 @@ function buildBootstrap() {
     sourceLabel: sourceLabel(getActiveSource()),
     accounts: accounts.list(),
     assets: assetSync ? assetSync.status() : null,
+    social: social ? social.status() : null,
     library: store.libraryPublic(),
     backup: backups ? backups.latest() : null,
     resources: resources ? resources.summary() : null,
@@ -356,6 +359,7 @@ function registerIpc() {
     offlineLan,
     saveShare,
     lan,
+    social,
     networkInfo,
     ipv6,
     resourceShare,
@@ -430,6 +434,13 @@ app.whenReady().then(() => {
     onActiveChange: sendInstancesChanged,
   });
   lan.start();
+  social = createSocialService({
+    accounts,
+    lan,
+    onUpdate: (payload) => broadcast('social:update', payload),
+    onInvite: (invite) => broadcast('social:invite', invite),
+    onLog: (text) => logLine(`social: ${text}`),
+  });
   networkInfo = createNetworkInfo({
     accounts,
     onUpdate: (payload) => broadcast('network:update', payload),
@@ -492,9 +503,10 @@ app.whenReady().then(() => {
   installer.reconcileInstances();
   createWindow();
   createTray();
+  social.start();
   setTimeout(() => {
     const active = accounts.getActive();
-    if (active?.type === 'yueqi-pass') {
+    if (active?.type === 'yueqi-pass' || active?.type === 'microsoft') {
       assetSync.afterLogin(active.id, 'startup').catch((err) => logLine(`asset startup sync failed: ${err.message}`));
     }
   }, 1500).unref?.();
@@ -529,6 +541,7 @@ app.on('before-quit', () => {
   try { playit?.dispose(); } catch (_) { /* ignore */ }
   try { saveShare?.dispose(); } catch (_) { /* ignore */ }
   try { networkInfo?.dispose(); } catch (_) { /* ignore */ }
+  try { social?.stop(); } catch (_) { /* ignore */ }
   try { resourceShare?.dispose(); } catch (_) { /* ignore */ }
   try { lan?.dispose(); } catch (_) { /* ignore */ }
 });

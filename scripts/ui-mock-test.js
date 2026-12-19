@@ -123,10 +123,31 @@ function mockPayload() {
     sourceLabel: 'FastMinecraftMirror',
     accounts: {
       accounts: [
-        { id: 'acc_1', type: 'yueqi-pass', name: 'Steve', username: 'Steve', nickname: 'Steve', uuid: '00000000000000000000000000000001', createdAt: new Date(now - 86400000 * 10).toISOString(), lastLogin: null, expired: false },
-        { id: 'acc_2', type: 'microsoft', name: 'AlexCraft', uuid: '00000000000000000000000000000002', createdAt: new Date(now - 86400000 * 4).toISOString(), lastLogin: new Date(now - 86400000).toISOString(), expired: false },
+        { id: 'acc_1', type: 'yueqi-pass', name: 'Steve', username: 'Steve', nickname: '史蒂夫', avatar: '', bio: '', kind: 'pass', userId: 'yq_1111111111111111', socialReady: true, uuid: '00000000000000000000000000000001', createdAt: new Date(now - 86400000 * 10).toISOString(), lastLogin: null, expired: false },
+        { id: 'acc_2', type: 'microsoft', name: 'AlexCraft', nickname: 'AlexCraft', avatar: '', bio: '', kind: 'microsoft', userId: 'ms_2222222222222222', socialReady: true, uuid: '00000000000000000000000000000002', createdAt: new Date(now - 86400000 * 4).toISOString(), lastLogin: new Date(now - 86400000).toISOString(), expired: false },
       ],
       activeId: 'acc_1',
+    },
+    social: {
+      data: {
+        profile: { id: 'yq_1111111111111111', kind: 'pass', displayName: '史蒂夫', nickname: '史蒂夫', playerName: 'Steve', avatar: '', bio: '测试档案' },
+        friends: [
+          { id: 'yq_3333333333333333', kind: 'pass', displayName: '小七', nickname: '小七', playerName: 'XiaoQi', avatar: '', bio: '好友' },
+          { id: 'ms_4444444444444444', kind: 'microsoft', displayName: 'AlexCraft', nickname: 'AlexCraft', playerName: 'AlexCraft', avatar: '', bio: '' }
+        ],
+        incomingRequests: [{ id: 11, from: { id: 'yq_5555555555555555', kind: 'pass', displayName: '路人甲', nickname: '路人甲', playerName: 'Passer', avatar: '', bio: '' }, message: '一起玩吗', createdAt: now - 600000 }],
+        outgoingRequests: [],
+        conversations: [
+          { id: 'dm:yq_1111111111111111:yq_3333333333333333', kind: 'dm', peerId: 'yq_3333333333333333', title: '小七', peer: { id: 'yq_3333333333333333', kind: 'pass', displayName: '小七', nickname: '小七', playerName: 'XiaoQi', avatar: '', bio: '好友' }, updatedAt: now - 5000, lastMessage: { id: 1, senderId: 'yq_3333333333333333', content: '来打一把？', createdAt: now - 5000 }, unread: 1 },
+          { id: 'g_mock_group', kind: 'group', groupId: 'g_mock_group', title: '开黑群', ownerId: 'yq_1111111111111111', memberIds: ['yq_1111111111111111', 'yq_3333333333333333'], members: [{ id: 'yq_1111111111111111', kind: 'pass', displayName: '史蒂夫', nickname: '史蒂夫', playerName: 'Steve', avatar: '', bio: '测试档案' }, { id: 'yq_3333333333333333', kind: 'pass', displayName: '小七', nickname: '小七', playerName: 'XiaoQi', avatar: '', bio: '好友' }], updatedAt: now - 7000, lastMessage: null, unread: 0 }
+        ],
+        incomingInvites: [],
+        outgoingInvites: []
+      },
+      loading: false,
+      error: '',
+      accountId: 'acc_1',
+      updatedAt: now
     },
     library: { instances, activeInstanceId: 'ins_a', playStats: { weekMs: 23040000, todayMs: 3600000, sessions: 8 } },
     backup: { name: '暮色生存-20261025-213000.zip', size: 18432000, createdAt: new Date(Date.now() - 3 * 3600000).toISOString() },
@@ -293,6 +314,13 @@ async function main() {
             if (item) item.enabled = Boolean(args[0]?.enabled);
             return JSON.parse(JSON.stringify(componentData));
           }
+          case 'social:refresh': return JSON.parse(JSON.stringify(bootMock.social));
+          case 'social:dm': return { conversationId: 'dm:yq_1111111111111111:' + String(args[0]?.userId || 'yq_3333333333333333') };
+          case 'social:messages': return { conversationId: args[0]?.conversationId || '', messages: [
+            { id: 1, conversationId: args[0]?.conversationId || '', senderId: 'yq_3333333333333333', sender: { id: 'yq_3333333333333333', kind: 'pass', displayName: '小七', nickname: '小七', playerName: 'XiaoQi', avatar: '', bio: '好友' }, content: '来打一把？', createdAt: Date.now() - 5000 },
+            { id: 2, conversationId: args[0]?.conversationId || '', senderId: 'yq_1111111111111111', sender: bootMock.social.data.profile, content: '马上来', createdAt: Date.now() - 3000 }
+          ], now: Date.now() };
+          case 'social:messageSend': return { message: { id: 999, conversationId: args[0]?.conversationId || '', senderId: 'yq_1111111111111111', sender: bootMock.social.data.profile, content: args[0]?.content || '', createdAt: Date.now() } };
           case 'lan:state': return {
             rooms: [
               { key: '192.168.1.23:54321', ip: '192.168.1.23', port: 54321, name: '[OL] 暮色生存', instanceName: '客厅电脑', version: '1.21.1', loader: 'fabric', loaderVersion: '0.16.14', seenAt: Date.now() },
@@ -716,6 +744,32 @@ async function main() {
   await page.waitForSelector('.ms-code');
   await new Promise((r) => setTimeout(r, 400));
   await page.screenshot({ path: path.join(OUT, 'account-device-code.png') });
+  await page.keyboard.press('Escape');
+
+  await page.evaluate(() => { location.hash = '#/friends'; });
+  await page.waitForSelector('.social-page', { timeout: 20000 });
+  await new Promise((r) => setTimeout(r, 500));
+  await page.screenshot({ path: path.join(OUT, 'friends.png') });
+  await page.click('[data-social="chat-friend"]');
+  await page.waitForSelector('.social-message', { timeout: 10000 });
+  await new Promise((r) => setTimeout(r, 400));
+  await page.screenshot({ path: path.join(OUT, 'friends-chat.png') });
+  await page.click('[data-social="edit-profile"]');
+  await page.waitForSelector('#profile-nickname');
+  await new Promise((r) => setTimeout(r, 300));
+  await page.screenshot({ path: path.join(OUT, 'profile-edit.png') });
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => {
+    window.oasis.__emit('social:invite', {
+      id: 'inv_mock_1',
+      from: { id: 'yq_3333333333333333', kind: 'pass', displayName: '小七', nickname: '小七', playerName: 'XiaoQi', avatar: '', bio: '好友' },
+      payload: { endpoint: { kind: 'lan', address: '192.168.1.23', port: 54321, label: '局域网 · 192.168.1.23' }, room: { version: '1.21.1', loader: 'fabric', instanceName: '暮色生存', worldName: '暮色生存' } },
+      createdAt: Date.now(), expiresAt: Date.now() + 600000
+    });
+  });
+  await page.waitForSelector('.social-invite-modal', { timeout: 5000 });
+  await new Promise((r) => setTimeout(r, 300));
+  await page.screenshot({ path: path.join(OUT, 'friend-invite.png') });
   await page.keyboard.press('Escape');
 
   await page.evaluate(() => { location.hash = '#/mods'; });

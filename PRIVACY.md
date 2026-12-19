@@ -45,7 +45,20 @@ PMCS launcher 没有内置遥测或行为分析。使用月七通行证登录时
 
 账号资料与皮肤库保存在官网的独立资产数据库中（接口 `/api/yueqi-assets`，数据库文件与账号密码库分开）。同步时会携带月七通行证登录令牌；换一台电脑登录同一账号后，启动器会下载并合并云端皮肤库，并恢复云端选中的皮肤。
 
-月七通行证与账号资产同步不会上传游戏存档、聊天记录、模组、资源包、游戏目录或启动器日志。披风字段目前只在云端保留，尚未与本地外观功能打通。
+月七通行证与账号资产同步不会上传游戏存档、模组、资源包、游戏目录或启动器日志。披风字段目前只在云端保留，尚未与本地外观功能打通。
+
+账号资料也可以在启动器内修改并保存到月七通行证账号库（显示用户名、头像、个性签名；普通通行证还可以修改游戏内玩家名）。头像会压缩为 192×192 后保存为 Base64 图片。
+
+### 好友、聊天与联机邀请
+
+登录月七通行证或微软联动通行证后，可以使用好友功能：
+
+- **好友与申请**：通过注册时生成的用户ID添加好友；好友关系、待处理的好友申请保存在官网的独立社交数据库中（接口 `/api/yueqi-social`，与账号密码库、资产库分开）。
+- **私聊与群聊**：与好友私聊，或勾选好友组建群聊；群聊名称和成员列表保存在社交数据库。
+- **消息保留**：聊天消息只保留最近 3 天（72 小时），过期消息会自动删除；消息以明文保存在服务器数据库中，传输走 HTTPS，不提供端到端加密，请不要在聊天中发送密码、令牌等敏感信息。
+- **联机邀请**：主机发送的联机邀请包含房间地址、端口、版本、加载器和实例名称，只保存在社交数据库中并在 10 分钟后过期；接收方同意后会用本机匹配实例连接主机。
+
+好友和聊天数据不会上传游戏存档；从本机移除账号不会自动删除云端好友关系、资料或消息，如需删除请通过下方联系方式联系我们。
 
 ## 4. 微软账号登录
 
@@ -63,6 +76,8 @@ PMCS launcher 没有内置遥测或行为分析。使用月七通行证登录时
 
 启动器不会看到或保存你的微软密码。
 
+首次登录（或联动通行证失效）时，启动器会把短期 Minecraft 访问令牌发送到 `https://yueqi.bond`，用于向 Mojang 验证并创建/恢复一个特殊的联动月七通行证（`ms_` 开头的用户ID）。该访问令牌只用于本次校验，不会在服务器保存；联动账号的资料、好友和邀请与普通月七通行证一样保存在官网数据库中。
+
 微软、Xbox Live 和 Minecraft 服务会按照它们各自的隐私政策处理认证数据：
 
 - https://privacy.microsoft.com/
@@ -74,7 +89,7 @@ PMCS launcher 没有内置遥测或行为分析。使用月七通行证登录时
 
 | 服务 | 用途 |
 |---|---|
-| yueqi.bond | 月七通行证注册 / 登录与账号资产同步 |
+| yueqi.bond | 月七通行证注册 / 登录、账号资料与资产同步、微软联动验证、好友聊天与联机邀请 |
 | Mojang / Microsoft | 版本清单、游戏文件、账号认证 |
 | BMCLAPI、腾讯云 Maven、阿里云 Maven、华为云 Maven | 下载镜像 |
 | GitHub | 版本检查、更新包、源码 |
@@ -132,7 +147,7 @@ PMCS launcher 没有内置遥测或行为分析。使用月七通行证登录时
 - 日志目录
 - 缓存目录
 
-在启动器中移除账号，会删除对应的本地账号记录并尝试注销月七通行证会话；云端保存的账号资料与皮肤库不会自动删除，重新登录同一月七通行证账号后仍可恢复。如需删除云端资产，请通过下方联系方式联系我们。
+在启动器中移除账号，会删除对应的本地账号记录并尝试注销月七通行证会话；云端保存的账号资料、皮肤库、好友关系与聊天记录不会自动删除，重新登录同一月七通行证账号后仍可恢复。聊天消息超过 3 天会自动从服务器删除，联机邀请 10 分钟后过期。如需删除其他云端数据，请通过下方联系方式联系我们。
 
 卸载启动器时，安装程序可能保留游戏目录和配置目录，以避免误删存档。你可以在卸载后手动删除这些目录。
 
@@ -149,7 +164,9 @@ PMCS launcher 不面向 13 岁以下儿童单独收集数据，也不建立儿�
 - 外部链接只允许 http/https
 - 文件操作限制在游戏目录和启动器数据目录内
 - 微软令牌与月七通行证令牌加密保存在本机
-- 账号资产同步请求需要有效的月七通行证登录令牌
+- 账号资产、资料、好友与聊天请求需要有效的月七通行证登录令牌
+- 微软 Minecraft 访问令牌只在联动验证时临时发送到官网服务器，不落库保存
+- 聊天消息仅保留最近 3 天，联机邀请 10 分钟后过期
 
 没有任何软件能保证绝对安全。请从官方 Release 页面下载安装包，并核对 SHA-256。
 
@@ -167,4 +184,4 @@ https://github.com/Wuliuqi0126/PMCS-launcher/issues
 
 ## English Summary
 
-PMCS launcher is an open-source Minecraft Java Edition launcher. It has no analytics or telemetry and does not sell user data. Launcher configuration, accounts, encrypted login tokens, game instances and logs are stored locally on the user's computer. YueQi Pass login uses yueqi.bond and syncs account profile data and the local skin library to a separate asset database on yueqi.bond; cloud asset deletion can be requested via the contact below. Microsoft authentication uses OAuth 2.0 device code flow; the launcher never receives the user's Microsoft password. Network requests are made to Mojang/Microsoft, download mirrors, GitHub, Modrinth/CurseForge, Adoptium and optional LAN/tunnel services as described above. Users can delete local data at any time. Contact: the GitHub Issues page.
+PMCS launcher is an open-source Minecraft Java Edition launcher. It has no analytics or telemetry and does not sell user data. Launcher configuration, accounts, encrypted login tokens, game instances and logs are stored locally on the user's computer. YueQi Pass login uses yueqi.bond and syncs account profile data and the local skin library to a separate asset database on yueqi.bond; editable profiles, friends, private/group chat (messages retained for 3 days) and 10-minute LAN invitations are stored in a separate social database on yueqi.bond. Microsoft accounts are automatically linked to a special YueQi Pass identity by sending the short-lived Minecraft access token to yueqi.bond for Mojang verification; the token is not stored. Cloud data deletion can be requested via the contact below. Microsoft authentication uses OAuth 2.0 device code flow; the launcher never receives the user's Microsoft password. Network requests are made to Mojang/Microsoft, download mirrors, GitHub, Modrinth/CurseForge, Adoptium and optional LAN/tunnel services as described above. Users can delete local data at any time. Contact: the GitHub Issues page.

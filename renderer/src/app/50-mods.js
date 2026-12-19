@@ -991,8 +991,10 @@ function lanHostStatusHtml() {
         })()}
         <div class="lan-open-actions">
           <span class="form-note">客机可在「加入房间」中发现，或在 Minecraft 多人游戏中从局域网列表进入。</span>
+          <button class="btn btn-primary btn-sm" type="button" data-social="invite-friends">${icon('userPlus', 13)} 邀请好友</button>
           <button class="btn btn-ghost btn-sm" data-action="lan-stop-host">${icon('x', 13)} 停止广播</button>
         </div>
+        ${lanHostFriendsHtml()}
       </div>
     </div>`;
   }

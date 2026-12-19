@@ -14,6 +14,7 @@ function registerGameIpc(handle, context) {
     shaderLoader,
     accounts,
     assetSync,
+    social,
     java,
     tasks,
     backups,
@@ -113,21 +114,35 @@ function registerGameIpc(handle, context) {
   handle('accounts:passRegister', async (_event, payload) => {
     const account = await accounts.registerYueQiPass(payload || {});
     assetSync?.afterLogin(account.id, 'login').catch(() => {});
+    social?.refresh().catch(() => {});
     return account;
   });
   handle('accounts:passLogin', async (_event, payload) => {
     const account = await accounts.loginYueQiPass(payload || {});
     assetSync?.afterLogin(account.id, 'login').catch(() => {});
+    social?.refresh().catch(() => {});
     return account;
   });
   handle('accounts:setActive', async (_event, id) => {
     const account = accounts.setActive(String(id));
     if (account?.type === 'yueqi-pass') assetSync?.afterLogin(account.id, 'account').catch(() => {});
+    social?.refresh().catch(() => {});
     return account;
   });
-  handle('accounts:remove', async (_event, id) => accounts.remove(String(id)));
+  handle('accounts:remove', async (_event, id) => {
+    const result = accounts.remove(String(id));
+    social?.refresh().catch(() => {});
+    return result;
+  });
   handle('accounts:msStart', async (_event, clientId) => accounts.startMicrosoftLogin(clientId));
-  handle('accounts:msPoll', async (_event, payload) => accounts.pollMicrosoftLogin(payload?.deviceCode, payload?.clientId));
+  handle('accounts:msPoll', async (_event, payload) => {
+    const result = await accounts.pollMicrosoftLogin(payload?.deviceCode, payload?.clientId);
+    if (result?.status === 'success' && result.account?.id) {
+      assetSync?.afterLogin(result.account.id, 'login').catch(() => {});
+      social?.refresh().catch(() => {});
+    }
+    return result;
+  });
 
   handle('java:detect', async (_event, requiredMajor = null) => {
     const result = await java.detectJava(store, requiredMajor == null ? null : Number(requiredMajor));

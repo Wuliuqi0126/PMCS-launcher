@@ -328,6 +328,10 @@ function createLanService({ store, launcher, accounts, resourceShare, invite, on
       instanceName: host.instanceName,
       worldId: host.worldId,
       worldName: host.worldName,
+      version: host.version || '',
+      loader: host.loader || 'vanilla',
+      loaderVersion: host.loaderVersion || '',
+      owner: host.owner || '',
       port: host.port,
       addresses: host.port
         ? addresses().map((item) => ({ ...item, endpoint: `${item.address}:${host.port}` }))
@@ -666,6 +670,51 @@ function createLanService({ store, launcher, accounts, resourceShare, invite, on
     try { store.updateConfig({ lastLanInstanceId: instance.id }); } catch (_) { /* optional */ }
     await launcher.launch(instance.id, { quickPlayMultiplayer: endpoint });
     return true;
+  }
+
+  async function joinInvite(payload, instanceId = '') {
+    const invite = payload && typeof payload === 'object' ? payload : {};
+    const endpoint = invite.endpoint && typeof invite.endpoint === 'object' ? invite.endpoint : invite;
+    const hostName = String(endpoint.address || '').trim().replace(/^\[|\]$/g, '');
+    const ipv6Host = net.isIP(hostName) === 6;
+    if (!hostName || (!ipv6Host && !/^[A-Za-z0-9.-]+$/.test(hostName) && !/^\d{1,3}(\.\d{1,3}){3}$/.test(hostName))) {
+      throw new Error('好友邀请中的主机地址无效');
+    }
+    const portNumber = Number(endpoint.port);
+    if (!Number.isInteger(portNumber) || portNumber < 1 || portNumber > 65535) throw new Error('好友邀请中的端口无效');
+    const room = invite.room && typeof invite.room === 'object' ? invite.room : {};
+    let instance = instanceId ? store.getInstance(String(instanceId)) : null;
+    if (instanceId && !instance) throw new Error('邀请选择的实例不存在');
+    if (!instance) {
+      const ready = (store.libraryPublic().instances || []).filter((item) => item.status === 'ready');
+      const exact = ready.filter((item) => (!room.version || item.versionId === room.version)
+        && (!room.loader || item.loader === room.loader));
+      exact.sort((a, b) => {
+        const aLoader = room.loaderVersion && a.loaderVersion === room.loaderVersion ? 0 : 1;
+        const bLoader = room.loaderVersion && b.loaderVersion === room.loaderVersion ? 0 : 1;
+        return aLoader - bLoader || new Date(b.lastPlayed || b.createdAt || 0) - new Date(a.lastPlayed || a.createdAt || 0);
+      });
+      instance = exact[0] || null;
+    }
+    if (!instance) {
+      throw new Error(`本机没有匹配主机 ${room.version || ''} / ${room.loader || 'Minecraft'} 的已安装实例，请先在实例管理中创建匹配实例`);
+    }
+    if (instance.status !== 'ready') throw new Error('匹配的实例尚未安装完成');
+    if (room.version && instance.versionId !== room.version) {
+      throw new Error(`实例版本 ${instance.versionId} 与主机 ${room.version} 不一致`);
+    }
+    if (room.loader && instance.loader !== room.loader) {
+      throw new Error(`实例加载器 ${instance.loader} 与主机 ${room.loader} 不一致`);
+    }
+    await join({ instanceId: instance.id, host: hostName, port: portNumber, roomKey: '', force: true });
+    return {
+      instanceId: instance.id,
+      instanceName: instance.name,
+      versionId: instance.versionId,
+      loader: instance.loader,
+      address: hostName,
+      port: portNumber,
+    };
   }
 
   async function preflightRoom(room, instance, remoteShare = null) {
@@ -1106,6 +1155,7 @@ function createLanService({ store, launcher, accounts, resourceShare, invite, on
     stopHost,
     setPort,
     join,
+    joinInvite,
     preflight,
     inspectRemote,
     listWorlds,

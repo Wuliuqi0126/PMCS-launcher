@@ -13,7 +13,7 @@ function renderHomeRoute() {
           ? '实例需要修复后才能启动'
           : '正在准备游戏文件，请稍候';
   const title = active
-    ? `${greeting()}，${h((account?.name || '玩家').split('_')[0])}。<br><span class="grad">${h(active.name)}</span> ${running ? '正在运行。' : active.status === 'ready' ? '已准备就绪。' : '等你回来。'}`
+    ? `${greeting()}，${h((accountDisplayName(account) || '玩家').split('_')[0])}。<br><span class="grad">${h(active.name)}</span> ${running ? '正在运行。' : active.status === 'ready' ? '已准备就绪。' : '等你回来。'}`
     : `从第一块草方块，<br><span class="grad">开始你的世界。</span>`;
   const recent = [...instances]
     .sort((a, b) => new Date(b.lastPlayed || b.createdAt || 0) - new Date(a.lastPlayed || a.createdAt || 0))
@@ -37,7 +37,7 @@ function renderHomeRoute() {
       announcementUnread: readAnnouncementSeen() !== String(state.boot.app.version || ''),
       dateLabel: new Date().toLocaleDateString('zh-CN', { month: 'long', day: 'numeric', weekday: 'long' }),
       greeting: greeting(),
-      accountName: (account?.name || '玩家').split('_')[0],
+      accountName: (accountDisplayName(account) || '玩家').split('_')[0],
       activePhrase: running ? '正在运行。' : active?.status === 'ready' ? '已准备就绪。' : '等你回来。',
       statusText,
       activeState,
@@ -66,7 +66,7 @@ function renderHomeRoute() {
         loaderLabel: loaderInfo(item.loader).label,
         lastPlayedLabel: item.lastPlayed ? timeAgo(item.lastPlayed) : '尚未游玩',
       })),
-      account: account ? { name: account.name, type: account.type } : null,
+      account: account ? { name: accountDisplayName(account), type: account.type } : null,
       gameDir: state.boot.config.gameDir,
       weekText,
       backupText,
@@ -185,14 +185,14 @@ function renderHomeRoute() {
 
     <div class="home-section home-data-section">
       <div class="home-section-head">
-        <div class="home-section-title">${icon('shield', 16)} <span>数据与账号</span><small>账号走月七通行证，资料与皮肤库自动同步</small></div>
+        <div class="home-section-title">${icon('shield', 16)} <span>数据与账号</span><small>账号走月七通行证，资料、皮肤库与好友自动同步</small></div>
         <button class="home-section-link" data-action="open-account">账号管理 ${icon('arrowRight', 11)}</button>
       </div>
       <div class="home-quick-grid">
         <button class="home-quick-card" data-action="open-account">
           <span class="home-quick-icon">${icon('user', 17)}</span>
-          <strong>${account ? h(account.name) : '登录账户'}</strong>
-          <p>${account?.type === 'microsoft' ? '微软账号，可加入正版服务器。' : account ? '当前使用月七通行证，账号资料与皮肤库自动同步。' : '首次使用：注册或登录月七通行证，或使用微软账号。'}</p>
+          <strong>${account ? h(accountDisplayName(account)) : '登录账户'}</strong>
+          <p>${account?.type === 'microsoft' ? '微软账号，可加入正版服务器，并自动准备联动通行证。' : account ? '当前使用月七通行证，账号资料、皮肤库与好友自动同步。' : '首次使用：注册或登录月七通行证，或使用微软账号。'}</p>
           <span class="home-quick-arrow">${icon('chevronRight', 15)}</span>
         </button>
         <button class="home-quick-card" data-action="open-game-dir">

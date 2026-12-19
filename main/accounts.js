@@ -16,6 +16,7 @@ const DEFAULT_MS_CLIENT_ID = '19141abb-3b54-415c-a648-5ce6ac5ca68f';
 const YQ_PASS_DEFAULT_BASE = 'https://yueqi.bond';
 const YQ_PASS_API_PREFIX = '/api/yueqi-pass';
 const YQ_ASSET_API_PREFIX = '/api/yueqi-assets';
+const YQ_SOCIAL_API_PREFIX = '/api/yueqi-social';
 const PASS_ACCOUNT_TYPE = 'yueqi-pass';
 
 const XSTS_MESSAGES = {
@@ -80,13 +81,22 @@ class Accounts {
       : account.type === PASS_ACCOUNT_TYPE
         ? !passTokenAlive
         : false;
+    const isPass = account.type === PASS_ACCOUNT_TYPE;
+    const socialTokenAlive = account.type === 'microsoft'
+      && Boolean(this.decryptSecret(account.socialToken))
+      && !(account.socialTokenExpiresAt && account.socialTokenExpiresAt <= Date.now());
     return {
       id: account.id,
       type: account.type,
       name: account.name,
       uuid: account.uuid,
-      username: account.type === PASS_ACCOUNT_TYPE ? (account.username || '') : '',
-      nickname: account.type === PASS_ACCOUNT_TYPE ? (account.nickname || '') : '',
+      username: isPass ? (account.username || '') : '',
+      nickname: isPass ? (account.nickname || '') : (account.socialNickname || ''),
+      avatar: isPass ? (account.avatar || '') : (account.socialAvatar || ''),
+      bio: isPass ? (account.bio || '') : (account.socialBio || ''),
+      kind: isPass ? (account.kind || 'pass') : (account.socialId ? 'microsoft' : ''),
+      userId: isPass ? (account.passId || '') : (account.socialId || ''),
+      socialReady: isPass ? passTokenAlive : socialTokenAlive,
       createdAt: account.createdAt,
       lastLogin: account.lastLogin || null,
       expired,
@@ -126,6 +136,11 @@ class Accounts {
       const token = this.decryptSecret(account.passToken);
       if (token) {
         this.passRequest('/logout', { method: 'POST', token, body: {} }).catch(() => { /* 本地已移除，服务端会话过期自动清理 */ });
+      }
+    } else if (account && account.type === 'microsoft') {
+      const socialToken = this.decryptSecret(account.socialToken);
+      if (socialToken) {
+        this.passRequest('/logout', { method: 'POST', token: socialToken, body: {}, retries: 0, timeout: 6000 }).catch(() => { /* ignore */ });
       }
     }
     this.ensureDefault();
@@ -214,6 +229,10 @@ class Accounts {
     return this.apiRequest(YQ_ASSET_API_PREFIX, endpoint, options);
   }
 
+  socialRequest(endpoint, options = {}) {
+    return this.apiRequest(YQ_SOCIAL_API_PREFIX, endpoint, options);
+  }
+
   applyPassSession(payload) {
     const session = payload || {};
     const info = session.account || {};
@@ -231,6 +250,9 @@ class Accounts {
     account.username = info.username;
     account.name = info.playerName || info.username;
     account.nickname = info.nickname || '';
+    account.avatar = info.avatar || '';
+    account.bio = info.bio || '';
+    account.kind = info.kind || 'pass';
     account.uuid = info.uuid || account.uuid || '';
     account.passToken = this.encryptSecret(session.token);
     account.passTokenExpiresAt = Number(session.expiresAt) || 0;
@@ -273,6 +295,132 @@ class Accounts {
     return token;
   }
 
+  socialTokenOf(account) {
+    if (!account) return '';
+    if (account.type === PASS_ACCOUNT_TYPE) return this.passTokenOf(account);
+    if (account.type !== 'microsoft') return '';
+    const token = this.decryptSecret(account.socialToken);
+    if (!token || (account.socialTokenExpiresAt && account.socialTokenExpiresAt <= Date.now())) return '';
+    return token;
+  }
+
+  applyMicrosoftSocialSession(account, payload) {
+    const session = payload || {};
+    const info = session.account || {};
+    if (!session.token || !info.id) throw new Error('月七通行证服务器返回的社交账号信息不完整');
+    account.socialId = info.id;
+    account.socialUsername = info.username || '';
+    account.socialPlayerName = info.playerName || '';
+    account.socialNickname = info.nickname || account.name || '';
+    account.socialAvatar = info.avatar || '';
+    account.socialBio = info.bio || '';
+    account.socialKind = info.kind || 'microsoft';
+    account.socialUuid = info.uuid || account.uuid || '';
+    account.socialToken = this.encryptSecret(session.token);
+    account.socialTokenExpiresAt = Number(session.expiresAt) || 0;
+    account.socialError = '';
+    account.socialCheckedAt = new Date().toISOString();
+    this.save();
+    return account;
+  }
+
+  async linkMicrosoftSocial(account, accessToken) {
+    const data = await this.passRequest('/microsoft/link', {
+      method: 'POST',
+      body: { accessToken: String(accessToken || '') },
+      retries: 0,
+      timeout: 10000,
+    });
+    return this.applyMicrosoftSocialSession(account, data);
+  }
+
+  async ensureSocialSession(accountId) {
+    const account = accountId ? this.get(accountId) : this.getActive();
+    if (!account) throw new Error('请先登录账号');
+    if (account.type === PASS_ACCOUNT_TYPE) {
+      const token = this.passTokenOf(account);
+      if (!token) {
+        const expired = new Error('月七通行证登录已过期，请重新登录');
+        expired.code = 'token_expired';
+        expired.statusCode = 401;
+        throw expired;
+      }
+      return token;
+    }
+    if (account.type !== 'microsoft') throw new Error('当前账号不支持好友功能');
+    let token = this.socialTokenOf(account);
+    if (token) return token;
+    let msToken = this.tokens.get(account.id);
+    if (!msToken || msToken.expiresAt <= Date.now()) {
+      await this.refreshMicrosoft(account);
+      const refreshed = this.get(account.id) || account;
+      token = this.socialTokenOf(refreshed);
+      if (token) return token;
+      msToken = this.tokens.get(account.id);
+    }
+    if (!msToken) throw new Error('微软账号登录状态无效，请重新登录');
+    try {
+      await this.linkMicrosoftSocial(account, msToken.accessToken);
+    } catch (err) {
+      account.socialError = err.message || String(err);
+      this.save();
+      throw new Error('微软账号的社交身份准备失败：' + (err.message || String(err)));
+    }
+    const linked = this.get(account.id) || account;
+    token = this.socialTokenOf(linked);
+    if (!token) throw new Error('微软账号的社交身份准备失败，请稍后重试');
+    return token;
+  }
+
+  invalidateSocialSession(accountId) {
+    const account = this.get(accountId);
+    if (!account) return;
+    if (account.type === PASS_ACCOUNT_TYPE) {
+      account.passToken = null;
+      account.passTokenExpiresAt = 0;
+    } else if (account.type === 'microsoft') {
+      account.socialToken = null;
+      account.socialTokenExpiresAt = 0;
+    }
+    this.save();
+  }
+
+  async updateSocialProfile(accountId, patch) {
+    const account = accountId ? this.get(accountId) : this.getActive();
+    if (!account) throw new Error('请先登录账号');
+    const token = await this.ensureSocialSession(account.id);
+    const source = patch && typeof patch === 'object' ? patch : {};
+    const body = {};
+    for (const key of ['nickname', 'playerName', 'bio', 'avatar']) {
+      if (Object.prototype.hasOwnProperty.call(source, key)) body[key] = source[key];
+    }
+    const data = await this.passRequest('/profile', {
+      method: 'POST',
+      token,
+      body,
+      retries: 0,
+      timeout: 30000,
+    });
+    const info = data.account || {};
+    if (account.type === PASS_ACCOUNT_TYPE) {
+      if (info.playerName) account.name = info.playerName;
+      if (info.nickname != null) account.nickname = info.nickname;
+      if (info.avatar != null) account.avatar = info.avatar;
+      if (info.bio != null) account.bio = info.bio;
+      if (info.kind) account.kind = info.kind;
+      if (info.username) account.username = info.username;
+      if (info.uuid) account.uuid = info.uuid;
+    } else if (account.type === 'microsoft') {
+      if (info.id) account.socialId = info.id;
+      if (info.playerName) account.socialPlayerName = info.playerName;
+      if (info.nickname != null) account.socialNickname = info.nickname;
+      if (info.avatar != null) account.socialAvatar = info.avatar;
+      if (info.bio != null) account.socialBio = info.bio;
+    }
+    this.save();
+    return this.sanitize(account);
+  }
+
   // 向官网校验通行证会话并同步最新的玩家名 / 昵称；401 时清掉本地 token。
   async verifyYueQiPass(id, options = {}) {
     const account = id ? this.get(id) : this.getActive();
@@ -289,6 +437,9 @@ class Accounts {
       const fresh = data.account || {};
       if (fresh.playerName) account.name = fresh.playerName;
       if (fresh.nickname != null) account.nickname = fresh.nickname;
+      if (fresh.avatar != null) account.avatar = fresh.avatar;
+      if (fresh.bio != null) account.bio = fresh.bio;
+      if (fresh.kind) account.kind = fresh.kind;
       if (fresh.uuid) account.uuid = fresh.uuid;
       if (data.expiresAt) account.passTokenExpiresAt = Number(data.expiresAt) || account.passTokenExpiresAt;
       account.passCheckedAt = new Date().toISOString();
@@ -440,6 +591,14 @@ class Accounts {
     });
     this.save();
     this.store.updateConfig({ msClientId: clientId, activeAccountId: account.id });
+    if (!this.socialTokenOf(account)) {
+      try {
+        await this.linkMicrosoftSocial(account, mc.access_token);
+      } catch (err) {
+        account.socialError = err.message || String(err);
+        this.save();
+      }
+    }
     return account;
   }
 

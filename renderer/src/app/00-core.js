@@ -163,6 +163,25 @@ const state = {
     roomSignature: '',
     hostSignature: '',
   },
+  social: {
+    data: null,
+    loading: false,
+    error: '',
+    busy: '',
+    loadedAt: 0,
+    searchId: '',
+    searchResult: null,
+    searchError: '',
+    searchBusy: false,
+    activeConversationId: '',
+    activeConversation: null,
+    messages: [],
+    messagesLoading: false,
+    messagesError: '',
+    draft: '',
+    chatBusy: false,
+    profileEdit: null,
+  },
   offlineLan: {
     status: null,
     loading: false,
@@ -338,7 +357,8 @@ function hashCode(text) {
   return Math.abs(hash);
 }
 
-function avatarData(name) {
+function avatarData(name, image = '') {
+  if (typeof image === 'string' && /^data:image\/(png|jpeg|webp);base64,/i.test(image) && image.length < 700000) return image;
   const hash = hashCode(name || 'Steve');
   const bgs = ['#243d2c', '#2c3345', '#3b2e2a', '#2b3a38', '#373044', '#273b45'];
   const shirts = ['#4f8b67', '#6276a8', '#a87555', '#4f9b9a', '#7e5e9e', '#4b7f94'];
@@ -352,8 +372,18 @@ function avatarData(name) {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
-function avatar(name, cls = '') {
-  return `<span class="avatar ${cls}"><img src="${avatarData(name)}" alt="${h(name)}" draggable="false"></span>`;
+function avatar(name, cls = '', image = '') {
+  return `<span class="avatar ${cls}"><img src="${avatarData(name, image)}" alt="${h(name)}" draggable="false"></span>`;
+}
+
+function accountDisplayName(account) {
+  if (!account) return '';
+  return account.nickname || account.name || account.username || '';
+}
+
+function profileDisplayName(profile) {
+  if (!profile) return '';
+  return profile.displayName || profile.nickname || profile.playerName || profile.id || '';
 }
 
 function getActiveInstance() {
@@ -1268,9 +1298,10 @@ function renderShell() {
   }
   const accountCard = $('#account-card');
   if (accountCard && account) {
+    const displayName = accountDisplayName(account);
     accountCard.innerHTML = `
-      ${avatar(account.name)}
-      <span class="account-meta"><strong>${h(account.name)}</strong><small>${accountTypeLabel(account.type)}${account.expired ? ' · 登录已过期' : ''}</small></span>
+      ${avatar(displayName, '', account.avatar)}
+      <span class="account-meta"><strong>${h(displayName)}</strong><small>${accountTypeLabel(account.type)}${account.expired ? ' · 登录已过期' : ''}</small></span>
       <span class="account-chevron">${icon('chevronRight', 16)}</span>`;
   } else if (accountCard) {
     accountCard.innerHTML = `
@@ -1515,6 +1546,8 @@ function bindGlobalEvents() {
       state.network = payload || state.network;
       paintNetworkInfo();
     });
+    api.on('social:update', (payload) => handleSocialUpdate(payload));
+    api.on('social:invite', (invite) => handleSocialInviteEvent(invite));
     api.on('resources-share:update', (payload) => {
       state.share.state = payload;
       if (state.route === 'share') paintSharePanel();
@@ -1561,6 +1594,7 @@ async function reloadBoot(render = true) {
     }
     syncSelection();
     renderShell();
+    applySocialBootSnapshot();
     if (render) renderRoute();
   } catch (err) {
     toast('刷新失败', err.message || String(err), 'error');
@@ -1584,7 +1618,7 @@ async function saveConfig(patch) {
 
 function routeFromHash() {
   const raw = (location.hash || '#/home').replace(/^#\/?/, '').split('?')[0] || 'home';
-  const allowed = ['home', 'versions', 'mods', 'lan', 'share', 'instances', 'settings'];
+  const allowed = ['home', 'versions', 'mods', 'friends', 'lan', 'share', 'instances', 'settings'];
   const route = allowed.includes(raw) ? raw : 'home';
   const changed = state.route !== route;
   state.route = route;

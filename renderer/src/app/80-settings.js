@@ -117,8 +117,8 @@ function renderSettingsRoute() {
       platform: state.boot.app.platform,
       arch: state.boot.app.arch,
       config,
-      account: account ? { name: account.name, type: account.type } : null,
-      accountAvatar: account ? avatarData(account.name) : '',
+      account: account ? { name: accountDisplayName(account), type: account.type } : null,
+      accountAvatar: account ? avatarData(accountDisplayName(account), account.avatar || '') : '',
       memory: {
         hardMax,
         sliderValue,
@@ -323,7 +323,7 @@ function renderSettingsRoute() {
         <div class="setting-row">
           <div class="setting-info"><strong>当前账号</strong><p>${account?.type === 'microsoft' ? '微软账号，可进入正版服务器。' : account?.type === 'yueqi-pass' ? '月七通行证，可在启动器内注册 / 登录，账号资料与皮肤库自动同步。' : '尚未登录账号。'}</p></div>
           <div class="setting-control">
-            <div class="account-row">${account ? avatar(account.name) : ''}<div><strong>${h(account?.name || '—')}</strong><span>${account?.type === 'microsoft' ? 'Microsoft' : account?.type === 'yueqi-pass' ? 'YueQi Pass' : '—'}</span></div></div>
+            <div class="account-row">${account ? avatar(accountDisplayName(account), '', account.avatar || '') : ''}<div><strong>${h(account ? accountDisplayName(account) : '—')}</strong><span>${account?.type === 'microsoft' ? 'Microsoft' : account?.type === 'yueqi-pass' ? 'YueQi Pass' : '—'}</span></div></div>
             <button class="btn btn-secondary btn-sm" data-action="open-account">${icon('users', 13)} 管理</button>
           </div>
         </div>
@@ -1087,20 +1087,23 @@ function renderAccountModalBody(firstRun = false) {
   const accounts = state.boot.accounts.accounts;
   const activeId = state.boot.accounts.activeId;
   const activeAccount = accounts.find((account) => account.id === activeId);
-  const assetsNotice = activeAccount?.type === 'yueqi-pass'
+  const assetsNotice = activeAccount?.userId
     ? `<div class="notice info" id="account-assets-notice">${icon('shield', 16)}<span id="account-assets-text">${h(assetSyncText(state.boot.assets))}</span></div>`
+    : '';
+  const socialCard = activeAccount?.userId
+    ? `<div class="account-social-card">${avatar(accountDisplayName(activeAccount), '', activeAccount.avatar || '')}<div class="account-social-copy"><strong>${h(accountDisplayName(activeAccount))}</strong><span>${h(socialKindLabel(activeAccount.kind))} · 用户ID ${h(activeAccount.userId)}</span></div><div class="account-social-actions"><button class="btn btn-secondary btn-sm" type="button" data-social="edit-profile">${icon('edit', 13)} 编辑资料</button><a class="btn btn-ghost btn-sm" href="#/friends">${icon('users', 13)} 好友</a></div></div>`
     : '';
   const list = accounts.length ? `<div class="account-list">
     ${accounts.map((account) => `<div class="account-item ${account.id === activeId ? 'active' : ''}">
-      ${avatar(account.name)}
-      <div class="account-row"><div><strong>${h(account.name)}</strong><span>${accountTypeLabel(account.type)}${account.expired ? ' · 登录已过期' : ''}${account.id === activeId ? ' · 当前使用' : ''}</span></div></div>
+      ${avatar(accountDisplayName(account), '', account.avatar || '')}
+      <div class="account-row"><div><strong>${h(accountDisplayName(account))}</strong><span>${accountTypeLabel(account.type)}${account.expired ? ' · 登录已过期' : ''}${account.id === activeId ? ' · 当前使用' : ''}</span></div></div>
       <div class="account-item-actions">
         ${account.id === activeId ? '<span class="chip green">使用中</span>' : `<button class="btn btn-sm btn-ghost" data-select-account="${h(account.id)}">使用</button>`}
         <button class="icon-btn danger" title="移除账号" data-remove-account="${h(account.id)}">${icon('trash', 14)}</button>
       </div>
     </div>`).join('')}
   </div>` : '';
-  return `${list}${assetsNotice}
+  return `${list}${socialCard}${assetsNotice}
   ${firstRun ? `<div class="notice info">${icon('user', 16)}<span>首次使用需要登录账户：月七通行证可以在下方直接注册，账号在月七启动器与 PMCS launcher 通用；微软账号用于正版验证服务器。之后可以在左下角随时切换。</span></div>` : ''}
   <div class="tab-row">
     <button type="button" class="active" data-account-tab="yueqi">用月七通行证登录</button>

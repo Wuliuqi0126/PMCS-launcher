@@ -1,6 +1,7 @@
 function renderRoute() {
   if (!state.boot) return;
   if (state.route !== 'lan') { stopLanScan(); stopIntegrationWatch(); }
+  if (state.route !== 'friends') stopSocialChatPolling();
   if (!['home', 'instances', 'settings', 'versions', 'mods'].includes(state.route)) window.pmcsReact?.unmountView?.();
   closeModal();
   $$('.nav-item').forEach((item) => item.classList.toggle('active', item.dataset.route === state.route));
@@ -8,6 +9,7 @@ function renderRoute() {
   else if (state.route === 'versions') renderVersionsRoute();
   else if (state.route === 'mods') renderModsRoute();
   else if (state.route === 'lan') renderLanRoute();
+  else if (state.route === 'friends') renderFriendsRoute();
   else if (state.route === 'share') renderShareRoute();
   else if (state.route === 'instances') renderInstancesRoute();
   else if (state.route === 'settings') renderSettingsRoute();
@@ -53,6 +55,7 @@ async function init() {
     routeFromHash();
     hideSplash();
     maybeOpenAnnouncements();
+    initializeSocialAfterBoot();
     if (!state.boot.accounts.accounts.length) {
       setTimeout(() => openAccountModal({ firstRun: true }), 650);
     }

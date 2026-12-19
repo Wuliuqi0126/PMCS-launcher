@@ -155,8 +155,10 @@ function createAssetSync({ store, accounts, skins, onUpdate, onLog } = {}) {
 
   function accountSession(accountId) {
     const account = accountId ? accounts.get(accountId) : accounts.getActive();
-    if (!account || account.type !== 'yueqi-pass') return null;
-    const token = accounts.passTokenOf(account);
+    if (!account || (account.type !== 'yueqi-pass' && account.type !== 'microsoft')) return null;
+    const token = typeof accounts.socialTokenOf === 'function'
+      ? accounts.socialTokenOf(account)
+      : accounts.passTokenOf(account);
     if (!token) return null;
     return { account, token };
   }
@@ -205,14 +207,17 @@ function createAssetSync({ store, accounts, skins, onUpdate, onLog } = {}) {
     const validApplied = applied && skinsPayload.some((item) => item.filename === applied) ? applied : null;
     const snapshot = {
       version: 1,
-      profile: {
-        id: account.passId || account.id || '',
-        username: account.username || '',
-        playerName: account.name || '',
-        nickname: account.nickname || '',
-        uuid: account.uuid || '',
-        createdAt: account.createdAt || null,
-      },
+      profile: (() => {
+        const pass = account.type === 'yueqi-pass';
+        return {
+          id: pass ? (account.passId || account.id || '') : (account.socialId || ''),
+          username: pass ? (account.username || '') : (account.socialUsername || ''),
+          playerName: pass ? (account.name || '') : (account.socialPlayerName || ''),
+          nickname: pass ? (account.nickname || '') : (account.socialNickname || ''),
+          uuid: pass ? (account.uuid || '') : (account.socialUuid || ''),
+          createdAt: account.createdAt || null,
+        };
+      })(),
       skins: skinsPayload,
       appliedSkin: validApplied,
       capes: Array.isArray(options.capes) ? options.capes : [],
@@ -338,18 +343,18 @@ function createAssetSync({ store, accounts, skins, onUpdate, onLog } = {}) {
   function afterLogin(accountId, reason = 'login') {
     if (!accountId) return Promise.resolve(snapshotState());
     const account = accounts.get(accountId);
-    if (!account || account.type !== 'yueqi-pass') return Promise.resolve(snapshotState());
+    if (!account || (account.type !== 'yueqi-pass' && account.type !== 'microsoft')) return Promise.resolve(snapshotState());
     return enqueueSync(accountId, reason);
   }
 
   function queueUpload(reason = 'skin') {
     const active = accounts.getActive();
-    if (!active || active.type !== 'yueqi-pass') return;
+    if (!active || (active.type !== 'yueqi-pass' && active.type !== 'microsoft')) return;
     if (uploadTimer) clearTimeout(uploadTimer);
     uploadTimer = setTimeout(() => {
       uploadTimer = null;
       const current = accounts.getActive();
-      if (!current || current.type !== 'yueqi-pass') return;
+      if (!current || (current.type !== 'yueqi-pass' && current.type !== 'microsoft')) return;
       enqueueSync(current.id, reason);
     }, 700);
     if (uploadTimer && typeof uploadTimer.unref === 'function') uploadTimer.unref();

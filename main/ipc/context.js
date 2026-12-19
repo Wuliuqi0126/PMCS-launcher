@@ -4,6 +4,7 @@ const REQUIRED_SERVICES = Object.freeze([
   'app',
   'store',
   'accounts',
+  'social',
   'tasks',
   'mojang',
   'installer',

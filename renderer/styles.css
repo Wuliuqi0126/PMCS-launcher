@@ -280,7 +280,7 @@ svg { display: block; }
 }
 .account-card:hover { background: var(--panel-hover); border-color: var(--line-strong); }
 .avatar {
-  width: 38px; height: 38px; border-radius: 10px; overflow: hidden; flex: 0 0 38px;
+  display: inline-flex; width: 38px; height: 38px; border-radius: 10px; overflow: hidden; flex: 0 0 38px;
   background: #24352a; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08);
 }
 .avatar svg { width: 100%; height: 100%; }
@@ -2504,4 +2504,112 @@ html.task-center-open .task-stack {
     width: 100%;
     margin-bottom: 8px;
   }
+}
+
+
+/* ==== Social / friends ==== */
+.avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.avatar.sm { width: 30px; height: 30px; flex: 0 0 30px; border-radius: 8px; }
+.avatar.social-profile-avatar { width: 64px; height: 64px; flex: 0 0 64px; border-radius: 18px; }
+.social-page .page-head { margin-bottom: 22px; }
+.social-profile-card { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 18px 20px; margin-bottom: 16px; }
+.social-profile-main { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.social-profile-copy { min-width: 0; }
+.social-profile-title { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+.social-profile-title strong { font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 600; }
+.social-id-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-top: 7px; color: var(--muted-2); font-size: var(--fs-2xs); }
+.social-id-row code { padding: 2px 7px; border: 1px solid var(--line); border-radius: 6px; background: rgba(255, 255, 255, .03); color: var(--text-soft); font-family: var(--font-mono); font-size: var(--fs-2xs); }
+.social-bio { margin: 7px 0 0; color: var(--muted); font-size: var(--fs-2xs); line-height: 1.6; }
+.social-profile-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.social-page-error { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+.social-page-error .btn { margin-left: auto; }
+.social-grid { display: grid; grid-template-columns: minmax(300px, 360px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.social-left { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.social-right { min-width: 0; position: sticky; top: 0; }
+.social-panel .settings-head { padding: 15px 16px 12px; }
+.social-panel .settings-head h3 { font-size: var(--fs-xs); }
+.social-add-row { display: flex; gap: 8px; padding: 14px 16px 4px; }
+.social-add-row .input { min-width: 0; }
+.social-search-card { display: flex; align-items: center; gap: 10px; margin: 0 16px 14px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255, 255, 255, .025); }
+.social-search-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.social-search-copy strong { font-size: var(--fs-xs); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.social-search-copy span { color: var(--muted-2); font-size: var(--fs-2xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.social-search-error { margin: 0 16px 12px; }
+.social-request-list { padding: 12px 16px 14px; display: flex; flex-direction: column; gap: 9px; }
+.social-request-row { display: flex; align-items: center; gap: 9px; padding: 9px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255, 255, 255, .022); }
+.social-request-row.outgoing { opacity: .72; }
+.social-request-copy { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.social-request-copy strong { font-size: var(--fs-xs); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.social-request-copy span { color: var(--muted-2); font-size: var(--fs-2xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.social-request-actions { display: flex; gap: 5px; flex-shrink: 0; }
+.social-friend-list { display: flex; flex-direction: column; gap: 6px; padding: 12px 12px 14px; }
+.social-friend { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--text); text-align: left; transition: background .16s, border-color .16s; }
+.social-friend:hover { background: rgba(255, 255, 255, .045); border-color: var(--line); }
+.social-friend.active { background: rgba(110, 231, 149, .07); border-color: rgba(110, 231, 149, .18); }
+.social-friend-copy { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.social-friend-copy strong { font-size: var(--fs-xs); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.social-friend-copy span { color: var(--muted-2); font-size: var(--fs-2xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.social-friend-icon { color: var(--muted-2); display: flex; }
+.social-group-mark { width: 30px; height: 30px; flex: 0 0 30px; border-radius: 8px; display: grid; place-items: center; background: rgba(127, 183, 255, .09); color: var(--blue); }
+.social-empty { padding: 14px 16px 16px; color: var(--muted-2); font-size: var(--fs-2xs); line-height: 1.6; }
+.social-invite-panel { margin-bottom: 16px; }
+.social-invite-list { padding: 12px 16px 14px; display: flex; flex-direction: column; gap: 8px; }
+.social-invite-row { display: flex; align-items: center; gap: 9px; padding: 9px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255, 255, 255, .022); }
+.social-chat-panel { display: flex; flex-direction: column; min-height: 560px; overflow: hidden; }
+.social-chat-head { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+.social-chat-head .chip { margin-left: auto; }
+.social-chat-title { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.social-chat-title strong { font-size: var(--fs-sm); font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.social-chat-title span { color: var(--muted-2); font-size: var(--fs-2xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.social-messages { flex: 1; min-height: 360px; max-height: 540px; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; background: rgba(0, 0, 0, .16); }
+.social-message { display: flex; align-items: flex-start; gap: 8px; max-width: 88%; }
+.social-message.mine { align-self: flex-end; }
+.social-message-main { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.social-message-meta { display: flex; align-items: center; gap: 7px; color: var(--muted-2); font-size: var(--fs-2xs); }
+.social-message-meta strong { color: var(--muted); font-weight: 600; }
+.social-message.mine .social-message-meta { justify-content: flex-end; }
+.social-message-bubble { padding: 8px 11px; border: 1px solid var(--line); border-radius: 4px 12px 12px 12px; background: rgba(255, 255, 255, .045); color: var(--text-soft); font-size: var(--fs-xs); line-height: 1.6; word-break: break-word; white-space: normal; }
+.social-message.mine .social-message-bubble { border-radius: 12px 4px 12px 12px; background: rgba(110, 231, 149, .12); border-color: rgba(110, 231, 149, .18); color: #d8ffe2; }
+.social-chat-input-row { display: flex; align-items: flex-end; gap: 8px; padding: 12px 16px 6px; }
+.social-message-input { min-height: 46px; height: auto; padding: 10px 12px; resize: vertical; line-height: 1.5; }
+.social-chat-note { margin: 0; padding: 0 16px 12px; color: var(--muted-2); font-size: var(--fs-2xs); display: flex; align-items: center; gap: 5px; }
+.social-chat-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 300px; color: var(--muted); font-size: var(--fs-xs); text-align: center; line-height: 1.7; }
+.social-chat-empty small { color: var(--muted-2); font-size: var(--fs-2xs); }
+.social-chat-placeholder { min-height: 560px; padding: 30px; }
+.social-chat-placeholder .icon { color: var(--muted-2); }
+.social-chat-placeholder strong { color: var(--text-soft); font-size: var(--fs-sm); }
+.social-chat-error { margin: 0; }
+.social-group-members { display: flex; flex-direction: column; gap: 6px; max-height: 230px; overflow-y: auto; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255, 255, 255, .018); }
+.social-invite-modal { display: flex; flex-direction: column; gap: 14px; }
+.social-invite-host { display: flex; align-items: center; gap: 11px; }
+.social-invite-host div { display: flex; flex-direction: column; gap: 2px; }
+.social-invite-host strong { font-size: var(--fs-md); }
+.social-invite-host span { color: var(--muted-2); font-size: var(--fs-2xs); }
+.social-invite-room { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.social-invite-room > div { padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255, 255, 255, .022); display: flex; flex-direction: column; gap: 4px; }
+.social-invite-room small { color: var(--muted-2); font-size: var(--fs-2xs); }
+.social-invite-room strong { font-size: var(--fs-xs); font-weight: 600; word-break: break-word; }
+.social-invite-room > div:last-child { grid-column: 1 / -1; }
+.account-social-card { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin: 12px 0; border: 1px solid rgba(110, 231, 149, .16); border-radius: 12px; background: rgba(110, 231, 149, .045); }
+.account-social-card > .avatar { width: 40px; height: 40px; flex-basis: 40px; border-radius: 11px; }
+.account-social-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.account-social-copy strong { font-size: var(--fs-xs); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-social-copy span { color: var(--muted-2); font-size: var(--fs-2xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-social-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.profile-edit-head { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+.profile-edit-avatar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.profile-edit-avatar-actions .form-note { flex-basis: 100%; margin: 0; }
+.social-bio-input { min-height: 78px; height: auto; padding: 10px 12px; resize: vertical; line-height: 1.5; }
+.lan-host-friends { margin-top: 12px; border: 1px solid var(--line); border-radius: 11px; background: rgba(255, 255, 255, .022); overflow: hidden; }
+.lan-host-friends-head { display: flex; align-items: center; gap: 6px; padding: 9px 11px; border-bottom: 1px solid var(--line); font-size: var(--fs-2xs); color: var(--muted); }
+.lan-host-friends-head strong { display: flex; align-items: center; gap: 5px; flex: 1; font-weight: 600; }
+.lan-host-friend { display: flex; align-items: center; gap: 9px; padding: 9px 11px; border-bottom: 1px solid rgba(255, 255, 255, .04); }
+.lan-host-friend:last-child { border-bottom: 0; }
+.lan-host-friend-copy { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 1px; }
+.lan-host-friend-copy strong { font-size: var(--fs-xs); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lan-host-friend-copy span { color: var(--muted-2); font-size: var(--fs-2xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 1120px) {
+  .social-grid { grid-template-columns: minmax(0, 1fr); }
+  .social-right { position: static; }
+  .social-messages { max-height: 420px; }
 }

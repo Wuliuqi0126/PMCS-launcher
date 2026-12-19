@@ -70,6 +70,7 @@ const INVOKE_CHANNELS = Object.freeze([
   'accounts:remove',
   'accounts:msStart',
   'accounts:msPoll',
+  'accounts:updateProfile',
   'java:detect',
   'java:ensure',
   'mods:search',
@@ -119,6 +120,17 @@ const INVOKE_CHANNELS = Object.freeze([
   'saves:shareStart',
   'saves:shareStop',
   'saves:download',
+  'social:state',
+  'social:refresh',
+  'social:search',
+  'social:request',
+  'social:respondRequest',
+  'social:dm',
+  'social:groupCreate',
+  'social:messages',
+  'social:messageSend',
+  'social:inviteFriends',
+  'social:respondInvite',
 ]);
 
 const EVENT_CHANNELS = Object.freeze([
@@ -138,6 +150,8 @@ const EVENT_CHANNELS = Object.freeze([
   'resources:scan-done',
   'saves:changed',
   'assets:changed',
+  'social:update',
+  'social:invite',
 ]);
 
 const invokeChannelSet = new Set(INVOKE_CHANNELS);

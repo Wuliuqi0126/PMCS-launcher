@@ -82,6 +82,7 @@ var require_ipc_contract = __commonJS({
       "accounts:remove",
       "accounts:msStart",
       "accounts:msPoll",
+      "accounts:updateProfile",
       "java:detect",
       "java:ensure",
       "mods:search",
@@ -130,7 +131,18 @@ var require_ipc_contract = __commonJS({
       "saves:state",
       "saves:shareStart",
       "saves:shareStop",
-      "saves:download"
+      "saves:download",
+      "social:state",
+      "social:refresh",
+      "social:search",
+      "social:request",
+      "social:respondRequest",
+      "social:dm",
+      "social:groupCreate",
+      "social:messages",
+      "social:messageSend",
+      "social:inviteFriends",
+      "social:respondInvite"
     ]);
     var EVENT_CHANNELS = Object.freeze([
       "task:update",
@@ -148,7 +160,9 @@ var require_ipc_contract = __commonJS({
       "resources:scan-progress",
       "resources:scan-done",
       "saves:changed",
-      "assets:changed"
+      "assets:changed",
+      "social:update",
+      "social:invite"
     ]);
     var invokeChannelSet = new Set(INVOKE_CHANNELS);
     var eventChannelSet = new Set(EVENT_CHANNELS);

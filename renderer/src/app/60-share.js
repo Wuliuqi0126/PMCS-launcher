@@ -368,7 +368,7 @@ function paintLanRooms(force = false) {
 function updateLanHostStatus() {
   const box = $('#lan-host-status');
   if (!box) return;
-  const signature = JSON.stringify(state.lan.host || null);
+  const signature = JSON.stringify({ host: state.lan.host || null, invites: (state.social.data && state.social.data.outgoingInvites) || [] });
   if (signature === state.lan.hostSignature && box.innerHTML) return;
   state.lan.hostSignature = signature;
   box.innerHTML = lanHostStatusHtml();

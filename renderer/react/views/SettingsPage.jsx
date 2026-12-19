@@ -253,7 +253,7 @@ export function SettingsPage({ data }) {
           </div>
         </SettingsSection>
 
-        <SettingsSection icon="user" title="账号" subtitle="月七通行证或微软账号">
+        <SettingsSection icon="user" title="账号" subtitle="月七通行证与微软联动通行证">
           <SettingRow title="当前账号" description={account?.type === 'microsoft' ? '微软账号，可进入正版服务器。' : account?.type === 'yueqi-pass' ? '月七通行证，可在启动器内注册 / 登录，账号资料与皮肤库自动同步。' : '尚未登录账号。'}>
             <div className="account-row">
               {account ? <span className="avatar"><img src={data.accountAvatar} alt={account.name} draggable="false" /></span> : null}

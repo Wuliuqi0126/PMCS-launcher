@@ -1,15 +1,15 @@
 # PMCS launcher
 
-一个为 Windows 打造的 Minecraft: Java 版桌面启动器（当前版本 **2.28.0**）。界面使用 **Electron + React 19 + 原生 CSS** 编写，React 负责渲染根、窗口外壳与侧边栏，现有业务视图通过兼容桥接逐步迁移；支持从 **Mojang 官方版本库**下载原版游戏，创建 **原版 / Fabric / Forge / NeoForge / Quilt** 实例，并从 **Modrinth** 搜索、安装模组与前置依赖。
+一个为 Windows 打造的 Minecraft: Java 版桌面启动器（当前版本 **2.29.0**）。界面使用 **Electron + React 19 + 原生 CSS** 编写，React 负责渲染根、窗口外壳与侧边栏，现有业务视图通过兼容桥接逐步迁移；支持从 **Mojang 官方版本库**下载原版游戏，创建 **原版 / Fabric / Forge / NeoForge / Quilt** 实例，并从 **Modrinth** 搜索、安装模组与前置依赖。
 
 > 渲染进程：React 19 + esbuild；主进程：Electron/Node；安装器：C# WinForms。
 
 ## 下载
 
-- [PMCS launcher 2.28.0 安装程序](https://github.com/Wuliuqi0126/PMCS-launcher-releases/releases/download/v2.28.0/PMCSLauncher-2.28.0-Setup.exe)
-- [PMCS launcher 2.28.0 便携版](https://github.com/Wuliuqi0126/PMCS-launcher-releases/releases/download/v2.28.0/PMCSLauncher-2.28.0-Portable.zip)
+- [PMCS launcher 2.29.0 安装程序](https://github.com/Wuliuqi0126/PMCS-launcher-releases/releases/download/v2.29.0/PMCSLauncher-2.29.0-Setup.exe)
+- [PMCS launcher 2.29.0 便携版](https://github.com/Wuliuqi0126/PMCS-launcher-releases/releases/download/v2.29.0/PMCSLauncher-2.29.0-Portable.zip)
 - [查看全部版本](https://github.com/Wuliuqi0126/PMCS-launcher-releases/releases)
-- 官网下载：<https://yueqi.bond/downloads/PMCSLauncher-2.28.0-Setup.exe>
+- 官网下载：<https://yueqi.bond/downloads/PMCSLauncher-2.29.0-Setup.exe>
 
 安装包 SHA256 见对应 Release 说明。安装包未签名，Windows SmartScreen 可能提示，请选择“更多信息 → 仍要运行”。
 
@@ -75,7 +75,11 @@
 - **实例模组设置**：每个实例卡片都有「模组设置」，可查看并切换该实例已下载的模组、光影包和资源包；支持搜索、分类计数、打开对应目录。模组停用不会删除文件。
 - **Java 运行时**：自动探测系统 Java；缺失时从 Eclipse Adoptium 下载 Temurin JRE；支持手动指定 `java.exe`。
 - **月七通行证与微软账号**：登录选项为「用月七通行证登录」和「微软登录」。月七通行证在启动器内注册 / 登录，账号数据保存在月七启动器官网服务器（`/api/yueqi-pass`，与官网页面隔离的数据库），可取代离线登录并在月七启动器与 PMCS launcher 通用；微软账号继续使用 OAuth 2.0 设备代码流，刷新令牌通过 Electron `safeStorage` 加密存储在本机。旧版离线账号首次启动会备份到 `accounts.legacy-offline.json` 后移除。
-- **账号资产云端同步**：月七通行证登录后，账号资料与本地皮肤库会自动同步到官网的独立资产数据库（`/api/yueqi-assets`，独立 `assets.db`）；登录或切换账号会恢复云端皮肤库与已选皮肤，本地导入、应用或删除皮肤后自动上传。
+- **账号资产云端同步**：月七通行证登录后，账号资料与本地皮肤库会自动同步到官网的独立资产数据库（`/api/yueqi-assets`，独立 `assets.db`）；登录或切换账号会恢复云端皮肤库与已选皮肤，本地导入、应用或删除皮肤后自动上传。微软账号的联动通行证也支持同步。
+- **账号资料编辑**：账号管理 → 编辑资料可以修改头像、显示用户名（支持中文）、游戏内玩家名（仅普通月七通行证）、个性签名；修改会保存到云端，切换设备后也会恢复。
+- **微软联动通行证**：微软账号登录时会自动注册一个特殊的月七通行证（`ms_` 开头的用户ID），用于资料同步、好友和联机邀请；它不能用密码登录，也不会覆盖微软账号本身。
+- **好友与聊天**：新增「好友」页面，可使用用户ID添加好友、处理好友申请、与好友私聊、勾选好友组建群聊；聊天消息漫游保存在云端最近 3 天。
+- **邀请好友联机**：主机在联机页选择「邀请好友」并选择连接地址（局域网 / IPv6 / Tailscale / playit），好友收到弹窗确认后自动使用匹配实例连接主机；主机房间好友列表会显示「等待主机开始游戏」。
 - **启动与日志**：自动构建 classpath 与 JVM/游戏参数，支持旧版 `minecraftArguments`、资源虚拟化、natives 解压、日志配置；实时查看游戏输出。
 - **任务进度**：安装版本、安装实例、下载 Java、启动游戏都有右下角进度卡片和错误提示；多任务按创建顺序稳定排列，进度更新只修改对应字段，不会反复重建卡片。
 - **下载源**：自动测速（默认）/ Mojang 官方 / BMCLAPI / FastMinecraftMirror；第三方镜像只缓存 Mojang 文件，所有文件仍做 SHA-512 / SHA-256 / SHA-1 校验，模组仍走 Modrinth 官方 CDN。
@@ -413,6 +417,8 @@ playit.gg 是另一条不依赖公网 IP 的隧道方案，适合不想让客机
 4. 密码在服务器端只保存为 scrypt 散列；本机登录令牌通过 Electron `safeStorage` 加密，官网与 API 均走 HTTPS。
 5. 登录或注册成功后会自动同步账号资料与本地皮肤库：先下载云端皮肤库、合并到本机并恢复云端选中的皮肤，再上传合并后的快照。换设备登录后可以找回之前导入的皮肤；本地导入、应用或删除皮肤后也会自动上传。
 6. 云端资产保存在单独的资产数据库（`https://yueqi.bond/api/yueqi-assets`），与账号密码库分开；每次请求需要携带当前月七通行证登录令牌。
+7. 账号资料可在「账号管理 → 编辑资料」中修改：头像（云端保存压缩后的 192×192 图片）、显示用户名（支持中文）、游戏内玩家名（仅普通通行证）和个性签名。每个账号的用户ID在注册时生成并保持不变，好友通过这个用户ID添加。
+8. 好友、私聊、群聊和联机邀请保存在官网的独立社交数据库（`/api/yueqi-social`，独立 `social.db`）；消息只保留最近 3 天。微软账号登录时也会自动注册联动月七通行证（`ms_` 开头的特殊用户ID），同样可以使用资料、好友和邀请功能。
 
 ### 微软账号登录
 
@@ -424,7 +430,14 @@ playit.gg 是另一条不依赖公网 IP 的隧道方案，适合不想让客机
 4. 复制「应用程序（客户端）ID」，填入启动器的账号管理 → 微软登录（通常留内置默认值即可）。
 5. 点击「生成登录代码」，按提示在浏览器打开 `https://microsoft.com/link` 输入代码并授权。
 
-微软账号必须已购买 Minecraft: Java 版。刷新令牌使用系统凭据加密后存储在 `%APPDATA%` 下的启动器配置中；访问令牌只保存在主进程内存中，不会发送到渲染页面。
+微软账号必须已购买 Minecraft: Java 版。刷新令牌使用系统凭据加密后存储在 `%APPDATA%` 下的启动器配置中；访问令牌只保存在主进程内存中，不会发送到渲染页面。首次登录或联动通行证失效时，启动器会把短期的 Minecraft 访问令牌发送到 `https://yueqi.bond`，只用于向 Mojang 校验并创建/恢复联动月七通行证，不会保存该访问令牌。
+
+### 好友、聊天与邀请联机
+
+1. 登录任意账号（月七通行证或微软联动账号）后打开左侧「好友」。页面顶部会显示你的用户ID，点击复制按钮即可发给好友。
+2. 在「添加好友」输入对方用户ID并查找，发送好友申请；对方在「好友申请」中接受后，双方会出现在好友列表。
+3. 点击好友右侧的聊天图标进入私聊；也可以在「群聊」点击「组建群聊」，勾选好友并填写群名。聊天输入框支持 Enter 发送、Shift+Enter 换行；消息记录只显示最近 3 天。
+4. 主机在「联机游玩」中把房间开放后，点击「邀请好友」，选择好友连接用的地址（局域网 / IPv6 / Tailscale / playit）并发送。好友会收到弹窗；同意后启动器会选择本机匹配实例并直接连接主机。主机房间好友列表会显示「等待主机开始游戏」。
 
 ### 下载很慢怎么办
 

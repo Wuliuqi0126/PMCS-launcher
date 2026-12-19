@@ -153,7 +153,7 @@ function renderLanRoute() {
     </section>
   </div>`;
   state.lan.roomSignature = '';
-  state.lan.hostSignature = JSON.stringify(state.lan.host || null);
+  state.lan.hostSignature = JSON.stringify({ host: state.lan.host || null, invites: (state.social.data && state.social.data.outgoingInvites) || [] });
   hydrateIcons($('#view'));
   paintLanRooms(true);
   if (!state.invite.status) refreshInvite();
