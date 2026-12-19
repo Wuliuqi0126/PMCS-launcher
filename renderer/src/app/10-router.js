@@ -1,6 +1,7 @@
 function renderRoute() {
   if (!state.boot) return;
   if (state.route !== 'lan') { stopLanScan(); stopIntegrationWatch(); }
+  if (!['home', 'instances', 'settings', 'versions', 'mods'].includes(state.route)) window.pmcsReact?.unmountView?.();
   closeModal();
   $$('.nav-item').forEach((item) => item.classList.toggle('active', item.dataset.route === state.route));
   if (state.route === 'home') renderHomeRoute();

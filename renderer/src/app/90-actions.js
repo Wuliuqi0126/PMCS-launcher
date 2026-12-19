@@ -51,7 +51,7 @@ function openUpdateReadyModal(result) {
     title: '更新包已下载',
     subtitle: `PMCS launcher ${result?.version || state.update.data?.latest || ''}`,
     body: `<div class="update-ready"><div class="update-ready-icon">${icon('download', 22)}</div><div><strong>更新包已准备就绪</strong><p>点击立即安装，启动器会退出并运行安装程序。安装包在安装完成后自动删除。</p><p class="faint">${h(result?.path || '')}</p></div></div>`,
-    footer: `<button class="btn btn-secondary foot-left" data-action="scan-close-modal">稍后安装</button><button class="btn btn-primary" data-action="update-install" data-path="${h(result?.path || '')}">${icon('play', 13)} 立即安装</button>`,
+    footer: `<button class="btn btn-secondary foot-left" data-action="scan-close-modal">稍后安装</button><button class="btn btn-ghost" data-action="update-open-folder" data-path="${h(result?.path || '')}">${icon('folder', 13)} 打开安装包位置</button><button class="btn btn-primary" data-action="update-install" data-path="${h(result?.path || '')}">${icon('play', 13)} 立即安装</button>`,
   });
 }
 
@@ -91,6 +91,12 @@ async function runAction(action, el, event) {
       case 'update-install':
         await api.invoke('updater:install', el.dataset.path || '');
         toast('正在启动安装程序', '安装完成后启动器会退出', 'info', 6000);
+        break;
+      case 'update-open-folder':
+        await api.invoke('updater:reveal', el.dataset.path || '');
+        break;
+      case 'import-modpack':
+        await importModpack();
         break;
       case 'open-task-center':
         openTaskCenter();
@@ -707,7 +713,6 @@ async function runAction(action, el, event) {
 }
 
 init();
-
 
 
 

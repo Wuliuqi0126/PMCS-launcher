@@ -256,7 +256,8 @@ function createLauncher({ app, store, tasks, mojang, java, accounts, onChange, o
       } catch (_) { /* language options are best-effort */ }
 
       const auth = await accounts.getAuth(store.config.activeAccountId);
-      task.update({ stage: '构建启动参数', percent: 82, detail: `${auth.name} · ${auth.userType === 'msa' ? '微软账号' : '离线账号'}${languageInfo?.code ? ` · ${languageInfo.code}` : ''}` });
+      const accountLabel = auth.account?.type === 'yueqi-pass' ? '月七通行证' : auth.userType === 'msa' ? '微软账号' : '账号';
+      task.update({ stage: '构建启动参数', percent: 82, detail: `${auth.name} · ${accountLabel}${languageInfo?.code ? ` · ${languageInfo.code}` : ''}` });
       const built = buildArgs({ instance, merged, profileId, javaInfo, auth, loggingPath, quickPlay: options });
 
       ensureDir(path.join(store.gameDir, 'logs'));

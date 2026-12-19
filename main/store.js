@@ -16,6 +16,7 @@ const DEFAULT_CONFIG = {
   closeOnLaunch: false,
   showGameLog: true,
   msClientId: '',
+  yqPassBaseUrl: '',
   activeAccountId: '',
   announcementSeenVersion: '',
   autoCheckUpdates: true,
@@ -270,7 +271,6 @@ class Store {
   }
 
   playStats(days = 7) {
-    const now = Date.now();
     const weekStart = new Date();
     weekStart.setHours(0, 0, 0, 0);
     const day = weekStart.getDay();

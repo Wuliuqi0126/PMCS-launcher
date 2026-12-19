@@ -6,7 +6,9 @@ const path = require('path');
 const puppeteer = require('puppeteer-core');
 
 const ROOT = path.resolve(__dirname, '..');
-const OUT = path.join(ROOT, 'docs', 'screenshots');
+const OUT = process.env.OASIS_SCREENSHOT_DIR
+  ? path.resolve(process.env.OASIS_SCREENSHOT_DIR)
+  : path.join(ROOT, 'docs', 'screenshots');
 const CHROME = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 
 const MIME = {
@@ -105,7 +107,7 @@ function mockPayload() {
     source: index % 2 ? 'curseforge' : 'modrinth',
   }));
   return {
-    app: { version: '2.24.2', name: 'PMCS launcher', platform: 'win32', arch: 'x64', electron: '45.0.0' },
+    app: { version: '2.25.2', name: 'PMCS launcher', platform: 'win32', arch: 'x64', electron: '45.0.0' },
     config: {
       gameDir: 'C:\\Users\\zhang\\AppData\\Roaming\\.oasis',
       memoryMb: 6144,
@@ -115,13 +117,13 @@ function mockPayload() {
       closeOnLaunch: false,
       showGameLog: true,
       msClientId: '',
-      announcementSeenVersion: '2.24.2',
+      announcementSeenVersion: '2.25.2',
     },
     sourceActive: 'fmm',
     sourceLabel: 'FastMinecraftMirror',
     accounts: {
       accounts: [
-        { id: 'acc_1', type: 'offline', name: 'Steve', uuid: '00000000000000000000000000000001', createdAt: new Date(now - 86400000 * 10).toISOString(), lastLogin: null, expired: false },
+        { id: 'acc_1', type: 'yueqi-pass', name: 'Steve', username: 'Steve', nickname: 'Steve', uuid: '00000000000000000000000000000001', createdAt: new Date(now - 86400000 * 10).toISOString(), lastLogin: null, expired: false },
         { id: 'acc_2', type: 'microsoft', name: 'AlexCraft', uuid: '00000000000000000000000000000002', createdAt: new Date(now - 86400000 * 4).toISOString(), lastLogin: new Date(now - 86400000).toISOString(), expired: false },
       ],
       activeId: 'acc_1',
@@ -223,7 +225,8 @@ async function main() {
           case 'launch:log': return ['[12:00:00] [main/INFO] Starting Minecraft 1.21.1', '[12:00:01] [Render thread/INFO] OpenGL initialized', '[12:00:02] [Render thread/INFO] Loaded 42 mods', '[12:00:03] [Render thread/WARN] Example warning from a mod', '[12:00:04] [Render thread/ERROR] Example error written to log'];
           case 'launch:running': return [];
           case 'accounts:list': return mock.accounts;
-          case 'accounts:addOffline': return { id: 'acc_3', type: 'offline', name: args[0], uuid: '00000000000000000000000000000003' };
+          case 'accounts:passLogin': return { id: 'acc_1', type: 'yueqi-pass', name: args[0]?.username || 'Steve', username: args[0]?.username || 'Steve', nickname: args[0]?.username || 'Steve', uuid: '00000000000000000000000000000001' };
+          case 'accounts:passRegister': return { id: 'acc_3', type: 'yueqi-pass', name: args[0]?.playerName || args[0]?.username || 'Steve', username: args[0]?.username || 'Steve', nickname: args[0]?.playerName || args[0]?.username || 'Steve', uuid: '00000000000000000000000000000003' };
           case 'accounts:setActive': return mock.accounts.accounts[0];
           case 'accounts:remove': return mock.accounts;
           case 'accounts:msStart': return { deviceCode: 'devcode', userCode: 'ABCD-EFGH', verificationUri: 'https://microsoft.com/link', expiresIn: 900, interval: 5, clientId: '00000000-0000-0000-0000-000000000000' };
@@ -438,8 +441,47 @@ async function main() {
   ];
   for (const [name, hash, selector] of pages) {
     await page.evaluate((h) => { location.hash = h; }, hash);
+    if (name === 'mods') {
+      try {
+        await page.waitForSelector('[data-react-view="mods"], [data-react-view="error"]', { timeout: 10000 });
+      } catch (err) {
+        const state = await page.evaluate(() => ({
+          hash: location.hash,
+          view: document.querySelector('#view')?.innerHTML.slice(0, 800),
+          bridge: Object.keys(window.pmcsReact || {}),
+        }));
+        console.log('MODS ROUTE DEBUG', JSON.stringify(state));
+        throw err;
+      }
+      const renderError = await page.$eval('[data-react-view="error"]', (el) => el.textContent).catch(() => '');
+      if (renderError) throw new Error(`Mods React view failed: ${renderError}`);
+    }
     await page.waitForSelector(selector, { timeout: 20000 });
     await new Promise((r) => setTimeout(r, 900));
+    if (name === 'home') {
+      const reactHome = await page.$('[data-react-view="home"]');
+      if (!reactHome) throw new Error('Home view is not rendered by React');
+    }
+    if (name === 'instances') {
+      const reactInstances = await page.$('[data-react-view="instances"]');
+      if (!reactInstances) throw new Error('Instances view is not rendered by React');
+    }
+    if (name === 'settings') {
+      const reactSettings = await page.$('[data-react-view="settings"]');
+      if (!reactSettings) throw new Error('Settings view is not rendered by React');
+      await page.waitForFunction(
+        () => document.querySelector('#cache-summary')?.textContent !== '正在计算缓存大小…',
+        { timeout: 10000 },
+      );
+    }
+    if (name === 'versions') {
+      const reactVersions = await page.$('[data-react-view="versions"]');
+      if (!reactVersions) throw new Error('Versions view is not rendered by React');
+    }
+    if (name === 'mods') {
+      const reactMods = await page.$('[data-react-view="mods"]');
+      if (!reactMods) throw new Error('Mods view shell is not rendered by React');
+    }
     await page.screenshot({ path: path.join(OUT, `${name}.png`) });
     if (name === 'versions') {
       await page.click('[data-action="set-version-filter"][data-filter="installed"]');
@@ -547,6 +589,18 @@ async function main() {
   await page.click('[data-action="open-create"]');
   await page.waitForSelector('#create-instance-form');
   await new Promise((r) => setTimeout(r, 1200));
+  const modalFocusCheck = await page.evaluate(() => {
+    const modal = document.querySelector('#modal-root .modal');
+    return {
+      activeInsideModal: Boolean(modal?.contains(document.activeElement)),
+      labelledBy: modal?.getAttribute('aria-labelledby') || '',
+      activeTag: document.activeElement?.tagName || '',
+    };
+  });
+  console.log('MODAL FOCUS CHECK', JSON.stringify(modalFocusCheck));
+  if (!modalFocusCheck.activeInsideModal || modalFocusCheck.labelledBy !== 'app-modal-title') {
+    throw new Error('Modal did not receive focus or accessible labelling');
+  }
   await page.screenshot({ path: path.join(OUT, 'create-modal.png') });
   await page.keyboard.press('Escape');
 
@@ -634,6 +688,14 @@ async function main() {
   await page.click('#task-center-btn');
   await page.waitForSelector('.task-center-list');
   await new Promise((r) => setTimeout(r, 350));
+  const taskCenterCheck = await page.evaluate(() => ({
+    taskStackVisibility: getComputedStyle(document.getElementById('task-root')).visibility,
+    modalActive: document.documentElement.classList.contains('task-center-open'),
+  }));
+  console.log('TASK CENTER LAYOUT CHECK', JSON.stringify(taskCenterCheck));
+  if (taskCenterCheck.taskStackVisibility !== 'hidden' || !taskCenterCheck.modalActive) {
+    throw new Error('Task center did not suppress the duplicated task dock');
+  }
   await page.screenshot({ path: path.join(OUT, 'task-center.png') });
   await page.keyboard.press('Escape');
   await page.evaluate(() => {
@@ -679,7 +741,7 @@ async function main() {
 
   await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
   await page.goto(`http://127.0.0.1:${port}/renderer/index.html?empty-accounts=1`, { waitUntil: 'domcontentloaded' });
-  await page.waitForSelector('#offline-account-form', { timeout: 20000 });
+  await page.waitForSelector('#pass-account-form', { timeout: 20000 });
   await new Promise((r) => setTimeout(r, 1800));
   await page.screenshot({ path: path.join(OUT, 'first-run.png') });
 
@@ -689,6 +751,7 @@ async function main() {
   errors.forEach((error) => console.log(error));
   await browser.close();
   server.close();
+  if (errors.length) throw new Error(`UI console failures: ${errors.length}`);
 }
 
 main().catch((err) => {

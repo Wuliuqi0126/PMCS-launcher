@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const { fetchJson, downloadFile, getActiveSource, manifestUrlForSource } = require('./http');
 const {
-  ensureDir, readJson, writeJson, exists, verifyFile, sha1File,
+  ensureDir, readJson, writeJson, exists,
 } = require('./util');
 
 

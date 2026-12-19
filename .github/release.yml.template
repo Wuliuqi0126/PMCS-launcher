@@ -1,0 +1,197 @@
+name: Build and upload release
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      force_release:
+        description: "Rebuild and overwrite the current GitHub Release"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: release-assets
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Windows release
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      RELEASE_REPOSITORY: Wuliuqi0126/PMCS-launcher-releases
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Resolve release version
+        id: meta
+        shell: pwsh
+        env:
+          EVENT_REF_TYPE: ${{ github.ref_type }}
+          EVENT_REF_NAME: ${{ github.ref_name }}
+          FORCE_RELEASE: ${{ inputs.force_release }}
+        run: |
+          $package = Get-Content package.json -Raw | ConvertFrom-Json
+          $version = [string]$package.version
+          if ($version -notmatch '^\d+\.\d+\.\d+$') {
+            throw "package.json version must use x.y.z: $version"
+          }
+          $tag = if ($env:EVENT_REF_TYPE -eq "tag") { $env:EVENT_REF_NAME } else { "v$version" }
+          if ($tag -ne "v$version") {
+            throw "Tag $tag does not match package.json version $version"
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          "force=$($env:FORCE_RELEASE -eq 'true')" >> $env:GITHUB_OUTPUT
+
+      - name: Check release credentials
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:RELEASE_TOKEN)) {
+            throw "Missing RELEASE_TOKEN. Add a fine-grained token with Contents: Read and write on $env:RELEASE_REPOSITORY."
+          }
+          $canPush = gh api "repos/$env:RELEASE_REPOSITORY" --jq ".permissions.push"
+          if ($LASTEXITCODE -ne 0 -or $canPush -ne "true") {
+            throw "RELEASE_TOKEN cannot write to $env:RELEASE_REPOSITORY. Check Contents: Read and write permission."
+          }
+          gh api "repos/$env:RELEASE_REPOSITORY/branches/main" --silent
+          if ($LASTEXITCODE -ne 0) {
+            throw "$env:RELEASE_REPOSITORY does not have a main branch."
+          }
+
+      - name: Check existing GitHub Release
+        id: release-state
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          FORCE_RELEASE: ${{ steps.meta.outputs.force }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_REF_TYPE: ${{ github.ref_type }}
+        run: |
+          gh release view $env:TAG --repo $env:RELEASE_REPOSITORY 2>$null
+          $exists = $LASTEXITCODE -eq 0
+          $isMainPush = ($env:EVENT_NAME -eq "push") -and ($env:EVENT_REF_TYPE -eq "branch")
+          $publish = (-not $exists) -or ($env:FORCE_RELEASE -eq "true")
+          $build = $isMainPush -or $publish
+          "exists=$($exists.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          "publish=$($publish.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          "build=$($build.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          if ($publish) {
+            Write-Host "Release $env:TAG will be published."
+          } elseif ($build) {
+            Write-Host "Release $env:TAG already exists; building the commit artifact only."
+          } else {
+            Write-Host "Release $env:TAG already exists and no new artifact is required."
+          }
+
+      - name: Install dependencies
+        if: steps.release-state.outputs.build == 'true'
+        run: npm ci
+
+      - name: Build installer and portable package
+        if: steps.release-state.outputs.build == 'true'
+        run: npm run release:build
+
+      - name: Verify release assets
+        if: steps.release-state.outputs.build == 'true'
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          $releaseDir = Join-Path "releases" $env:VERSION
+          $files = @(
+            "PMCSLauncher-$env:VERSION-Setup.exe",
+            "PMCSLauncher-$env:VERSION-Portable.zip",
+            "latest.json",
+            "RELEASE_NOTES.md",
+            "SHA256SUMS.txt"
+          )
+          foreach ($file in $files) {
+            $fullPath = Join-Path $releaseDir $file
+            if (-not (Test-Path -LiteralPath $fullPath)) {
+              throw "Missing release asset: $fullPath"
+            }
+            if ((Get-Item -LiteralPath $fullPath).Length -le 0) {
+              throw "Empty release asset: $fullPath"
+            }
+          }
+
+      - name: Upload installer workflow artifact
+        if: steps.release-state.outputs.build == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: PMCSLauncher-${{ steps.meta.outputs.version }}-${{ github.sha }}
+          path: |
+            releases/${{ steps.meta.outputs.version }}/PMCSLauncher-${{ steps.meta.outputs.version }}-Setup.exe
+            releases/${{ steps.meta.outputs.version }}/PMCSLauncher-${{ steps.meta.outputs.version }}-Portable.zip
+            releases/${{ steps.meta.outputs.version }}/latest.json
+            releases/${{ steps.meta.outputs.version }}/RELEASE_NOTES.md
+            releases/${{ steps.meta.outputs.version }}/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish to GitHub Releases
+        if: steps.release-state.outputs.publish == 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          $releaseDir = Join-Path "releases" $env:VERSION
+          $assets = @(
+            (Join-Path $releaseDir "PMCSLauncher-$env:VERSION-Setup.exe"),
+            (Join-Path $releaseDir "PMCSLauncher-$env:VERSION-Portable.zip"),
+            (Join-Path $releaseDir "latest.json"),
+            (Join-Path $releaseDir "RELEASE_NOTES.md"),
+            (Join-Path $releaseDir "SHA256SUMS.txt")
+          )
+
+          gh release view $env:TAG --repo $env:RELEASE_REPOSITORY 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $env:TAG `
+              --repo $env:RELEASE_REPOSITORY `
+              --title "PMCS launcher $env:VERSION" `
+              --notes-file (Join-Path $releaseDir "RELEASE_NOTES.md") `
+              --target main `
+              --draft
+            if ($LASTEXITCODE -ne 0) {
+              throw "Failed to create GitHub Release $env:TAG"
+            }
+          }
+
+          gh release upload $env:TAG @assets --repo $env:RELEASE_REPOSITORY --clobber
+          if ($LASTEXITCODE -ne 0) {
+            throw "Failed to upload release assets"
+          }
+
+          gh release edit $env:TAG `
+            --repo $env:RELEASE_REPOSITORY `
+            --draft=false `
+            --latest
+          if ($LASTEXITCODE -ne 0) {
+            throw "Failed to publish GitHub Release $env:TAG"
+          }

@@ -1,4 +1,47 @@
+function versionsDisplayItem(version) {
+  const type = VERSION_TYPES[version.type] || { label: version.type, cls: '' };
+  return {
+    ...version,
+    dateLabel: formatDate(version.releaseTime),
+    typeLabel: type.label,
+    typeTone: type.cls,
+    installing: state.versionInstalling.has(version.id),
+  };
+}
+
+function versionsViewModel() {
+  const all = filteredVersions();
+  const visible = state.versionType === 'installed' ? [] : all.slice(0, state.versionLimit);
+  const latestRelease = state.versions?.versions.find((item) => item.id === state.versions.latest.release);
+  const latestSnapshot = state.versions?.versions.find((item) => item.id === state.versions.latest.snapshot);
+  const installed = state.versions?.versions.filter((item) => item.installed) || [];
+  return {
+    loading: state.versionsLoading,
+    loaded: Boolean(state.versions),
+    error: state.versionsError,
+    query: state.versionQuery,
+    filter: state.versionType,
+    installedMode: state.versionType === 'installed',
+    features: {
+      release: latestRelease ? { ...versionsDisplayItem(latestRelease), snapshot: false } : null,
+      snapshot: latestSnapshot ? { ...versionsDisplayItem(latestSnapshot), snapshot: true } : null,
+    },
+    visible: visible.map(versionsDisplayItem),
+    installedReleases: installed.filter((item) => item.type !== 'snapshot').map(versionsDisplayItem),
+    installedSnapshots: installed.filter((item) => item.type === 'snapshot').map(versionsDisplayItem),
+    total: all.length,
+    hasMore: all.length > visible.length,
+  };
+}
+
 function renderVersionsRoute() {
+  if (window.pmcsReact?.mountVersions) {
+    paintVersions();
+    if (!state.versions || Date.now() - (state.versions.loadedAt || 0) > 5 * 60 * 1000) {
+      ensureVersions().catch(() => {});
+    }
+    return;
+  }
   $('#view').innerHTML = `<div class="page-enter">
     <div class="page-head">
       <div class="page-head-copy">
@@ -38,6 +81,10 @@ function renderVersionsRoute() {
 
 function paintVersions() {
   if (state.route !== 'versions') return;
+  if (window.pmcsReact?.mountVersions) {
+    window.pmcsReact.mountVersions($('#view'), versionsViewModel());
+    return;
+  }
   const features = $('#version-features');
   const body = $('#versions-body');
   if (features) features.innerHTML = renderVersionFeatures();
@@ -429,7 +476,7 @@ async function launchInstance(id, options = {}) {
   if (state.launchBusy.has(id)) return;
   if (!getAccount()) {
     openAccountModal({ firstRun: true });
-    toast('请先创建账户', '首次使用需要选择本地账户或微软账户', 'info', 5000);
+    toast('请先登录账户', '首次使用需要注册或登录月七通行证，或使用微软账号', 'info', 5000);
     return;
   }
   state.launchBusy.add(id);
@@ -622,7 +669,7 @@ async function openLogsModal(instanceId) {
     title: '运行日志',
     subtitle: instance ? `${instance.name} · 实时输出` : '最近一次游戏输出',
     wide: true,
-    body: `${offline ? `<div class="notice info">${icon('info', 14)}<span>离线账号模式：已隐藏 Realms 和 Mojang 正版验证错误。</span></div>` : ''}<div class="log-view" id="log-view"><span class="faint">正在读取日志…</span></div>
+    body: `${offline ? `<div class="notice info">${icon('info', 14)}<span>月七通行证（离线身份）模式：已隐藏 Realms 和 Mojang 正版验证错误。</span></div>` : ''}<div class="log-view" id="log-view"><span class="faint">正在读取日志…</span></div>
       <div class="log-foot">
         <span class="form-note" id="log-path">${h(instance ? `${state.boot.config.gameDir}\\logs` : '')}</span>
         <div style="display:flex;gap:7px">

@@ -1,5 +1,23 @@
 # 更新源部署
 
+## 自动 GitHub 发布
+
+每次推送到 `main` 或推送 `v<package.json 版本>` tag 都会触发 `.github/workflows/release.yml`，自动构建 WinForms 安装包、便携包、更新清单和 SHA-256 文件。
+
+- 每次构建都会把对应提交的安装文件上传为 GitHub Actions Artifact，默认保留 14 天。
+- `package.json` 对应版本尚未发布时，会自动创建公开 Release 并上传正式资产。
+- 同一版本已经发布时只上传 Actions Artifact，不会反复覆盖公开 Release。
+
+源码仓库需要配置 `RELEASE_TOKEN` Secret，授权目标发布仓库的 `Contents: Read and write`。工作流先创建草稿 Release，全部资产上传成功后才正式发布。
+
+本地需要重新生成相同的发布文件时，运行：
+
+```powershell
+npm run release:build
+```
+
+产物写入 `releases/<version>/`。
+
 ## 双源
 
 清单默认还会通过 `ghfast.top`、`gh-proxy.com` 和 jsDelivr 读取，安装包 URL 也包含 GitHub 加速代理；全部下载仍做 SHA-256 校验。

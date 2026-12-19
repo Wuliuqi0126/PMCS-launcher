@@ -23,32 +23,58 @@ function renderHomeRoute() {
     ? state.versions.versions.filter((item) => item.installed).length
     : new Set(instances.map((item) => item.versionId)).size;
 
-  const heroTag = active ? `
-    <div class="hero-version-tag">
-      <span class="tag-label">当前实例</span>
-      <strong>${h(active.versionId)}</strong>
-      <span class="tag-row"><span class="chip ${active.loader === 'vanilla' ? 'green' : active.loader === 'fabric' ? 'amber' : 'blue'}">${h(loaderInfo(active.loader).label)}</span><span class="chip">${active.status === 'ready' ? '就绪' : active.status === 'error' ? '需修复' : '安装中'}</span></span>
-    </div>` : '';
-
-  const recentSection = recent.length ? `
-    <div class="section-head">
-      <div><h2 class="section-title">${icon('clock', 17)} 最近实例</h2><div class="section-sub">按最近游玩时间排序</div></div>
-      <a class="section-link" href="#/instances">全部实例 ${icon('arrowRight', 13)}</a>
-    </div>
-    <div class="instance-strip">
-      ${recent.map((item) => `<button class="mini-instance" data-action="focus-instance" data-id="${h(item.id)}">
-        <span class="mini-icon ${h(item.loader)}">${h(loaderInfo(item.loader).mark)}</span>
-        <span class="mini-copy"><strong>${h(item.name)}</strong><span>${h(item.versionId)} · ${h(loaderInfo(item.loader).label)} · ${h(timeAgo(item.lastPlayed))}</span></span>
-        <span class="mini-play">${icon('chevronRight', 16)}</span>
-      </button>`).join('')}
-    </div>` : '';
-
   const weekMs = Number(state.boot.library.playStats?.weekMs) || 0;
   const weekText = formatWeekPlay(weekMs);
   const backup = state.boot.backup || null;
   const backupText = backup ? timeAgo(backup.createdAt) : '尚未备份';
   const backupTitle = backup?.name || '还没有备份记录';
   const activeState = running ? '运行中' : active?.status === 'ready' ? '已就绪' : active?.status === 'error' ? '需修复' : '安装中';
+  if (window.pmcsReact?.mountHome) {
+    window.pmcsReact.mountHome($('#view'), {
+      version: state.boot.app.version,
+      networkName: state.network?.name || '正在检测网络…',
+      networkCount: state.network?.count ? `${state.network.count} 人` : '检测中',
+      announcementUnread: readAnnouncementSeen() !== String(state.boot.app.version || ''),
+      dateLabel: new Date().toLocaleDateString('zh-CN', { month: 'long', day: 'numeric', weekday: 'long' }),
+      greeting: greeting(),
+      accountName: (account?.name || '玩家').split('_')[0],
+      activePhrase: running ? '正在运行。' : active?.status === 'ready' ? '已准备就绪。' : '等你回来。',
+      statusText,
+      activeState,
+      active: active ? {
+        id: active.id,
+        name: active.name,
+        versionId: active.versionId,
+        loader: active.loader,
+        loaderLabel: loaderInfo(active.loader).label,
+        status: active.status,
+        isRunning: Boolean(running),
+        launchBusy: state.launchBusy.has(active.id),
+        repairBusy: state.repairBusy.has(active.id),
+        lastPlayedLabel: active.lastPlayed ? `上次游玩 ${timeAgo(active.lastPlayed)}` : '还没有游玩记录',
+      } : null,
+      instanceCount: instances.length,
+      installedVersions,
+      totalPlayLabel: totalPlay ? formatPlaytime(totalPlay) : '0 小时',
+      heroArtHtml: heroArt(),
+      recent: recent.map((item) => ({
+        id: item.id,
+        name: item.name,
+        versionId: item.versionId,
+        loader: item.loader,
+        loaderMark: loaderInfo(item.loader).mark,
+        loaderLabel: loaderInfo(item.loader).label,
+        lastPlayedLabel: item.lastPlayed ? timeAgo(item.lastPlayed) : '尚未游玩',
+      })),
+      account: account ? { name: account.name, type: account.type } : null,
+      gameDir: state.boot.config.gameDir,
+      weekText,
+      backupText,
+      backupTitle,
+    });
+    refreshNetworkInfo();
+    return;
+  }
   const recentCards = recent.map((item) => `<button class="home-recent-card" data-action="focus-instance" data-id="${h(item.id)}">
     <span class="home-instance-icon ${h(item.loader)}">${h(loaderInfo(item.loader).mark)}</span>
     <span class="home-recent-copy">
@@ -159,14 +185,14 @@ function renderHomeRoute() {
 
     <div class="home-section home-data-section">
       <div class="home-section-head">
-        <div class="home-section-title">${icon('shield', 16)} <span>数据与账号</span><small>本地优先，凭据只保存在这台电脑</small></div>
+        <div class="home-section-title">${icon('shield', 16)} <span>数据与账号</span><small>账号走月七通行证，资料与皮肤库自动同步</small></div>
         <button class="home-section-link" data-action="open-account">账号管理 ${icon('arrowRight', 11)}</button>
       </div>
       <div class="home-quick-grid">
         <button class="home-quick-card" data-action="open-account">
           <span class="home-quick-icon">${icon('user', 17)}</span>
-          <strong>${account ? h(account.name) : '创建账户'}</strong>
-          <p>${account?.type === 'microsoft' ? '微软账号，可加入正版服务器。' : account ? '当前为离线模式，支持单人游戏与离线服务器。' : '首次使用：选择本地账户或微软账户。'}</p>
+          <strong>${account ? h(account.name) : '登录账户'}</strong>
+          <p>${account?.type === 'microsoft' ? '微软账号，可加入正版服务器。' : account ? '当前使用月七通行证，账号资料与皮肤库自动同步。' : '首次使用：注册或登录月七通行证，或使用微软账号。'}</p>
           <span class="home-quick-arrow">${icon('chevronRight', 15)}</span>
         </button>
         <button class="home-quick-card" data-action="open-game-dir">

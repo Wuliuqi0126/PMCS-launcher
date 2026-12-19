@@ -5,6 +5,33 @@ function renderInstancesRoute() {
     if (b.id === active?.id) return 1;
     return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
   });
+  const view = $('#view');
+  if (window.pmcsReact?.mountInstances) {
+    window.pmcsReact.mountInstances(view, {
+      instances: instances.map((instance) => {
+        const running = isRunning(instance.id);
+        const statusLabel = running ? '运行中'
+          : instance.status === 'ready' ? '已就绪'
+            : instance.status === 'error' ? '需要修复' : '安装中';
+        const statusTone = running || instance.status === 'ready' ? 'green'
+          : instance.status === 'error' ? 'red' : 'amber';
+        return {
+          ...instance,
+          isActive: instance.id === active?.id,
+          isRunning: running,
+          statusLabel,
+          statusTone,
+          loaderMark: loaderInfo(instance.loader).mark,
+          loaderLabel: loaderInfo(instance.loader).label,
+          loaderTone: instance.loader === 'vanilla' ? 'green' : instance.loader === 'fabric' ? 'amber' : 'blue',
+          lastPlayedLabel: instance.lastPlayed ? timeAgo(instance.lastPlayed) : '尚未游玩',
+          launchBusy: state.launchBusy.has(instance.id),
+          repairBusy: state.repairBusy.has(instance.id),
+        };
+      }),
+    });
+    return;
+  }
   $('#view').innerHTML = `<div class="page-enter">
     <div class="page-head">
       <div class="page-head-copy">

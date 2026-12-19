@@ -1,12 +1,12 @@
 # PMCS launcher 隐私说明
 
-最后更新：2026-12-02
+最后更新：2026-12-19
 
 PMCS launcher 是一个开源的 Minecraft Java 版第三方启动器。本说明解释启动器会处理哪些数据、数据保存在哪里，以及你可以如何删除这些数据。
 
 ## 1. 我们不收集什么
 
-PMCS launcher 没有自建账号服务器，也没有内置遥测或行为分析。
+PMCS launcher 没有内置遥测或行为分析。使用月七通行证登录时，账号资料与本地皮肤库会同步到月七工作室的官网服务器；使用微软账号登录时，相关认证数据只提交给微软，不经过我们的服务器。
 
 我们不会收集或上传：
 
@@ -27,15 +27,27 @@ PMCS launcher 没有自建账号服务器，也没有内置遥测或行为分析
 | 数据 | 位置 | 用途 |
 |---|---|---|
 | 启动器配置 | 启动器数据目录 | 游戏目录、内存、语言、下载源等 |
-| 账号列表 | 启动器数据目录 | 显示离线账号和微软账号 |
+| 账号列表 | 启动器数据目录 | 显示月七通行证与微软账号 |
 | 微软令牌 | 启动器数据目录，加密保存 | 避免每次启动都重新登录 |
 | 游戏实例 | 你选择的游戏目录 | 版本、模组、存档、配置 |
 | 游戏日志 | 游戏目录或日志目录 | 排查启动失败和模组崩溃 |
+| 皮肤库 | 资源目录的 `skins` 文件夹 | 保存导入的 Minecraft 皮肤并应用到游戏 |
 | 缓存 | 启动器缓存目录 | 加快重复下载和资源读取 |
 
 微软刷新令牌使用本机密钥加密。启动器不会把令牌发送到 PMCS 的服务器。
 
-## 3. 微软账号登录
+## 3. 月七通行证与账号资产同步
+
+使用「用月七通行证登录」时，启动器会向 `https://yueqi.bond` 的账号服务注册或登录，并把登录令牌加密保存在本机。登录、注册、切换月七通行证账号时，启动器会自动同步以下内容：
+
+- **账号资料**：月七通行证 ID、用户名、玩家名、昵称、UUID、创建时间。
+- **外观资产**：本机皮肤库中的 PNG 皮肤文件（含文件名、尺寸与 SHA-256 校验值），以及当前选中的皮肤。
+
+账号资料与皮肤库保存在官网的独立资产数据库中（接口 `/api/yueqi-assets`，数据库文件与账号密码库分开）。同步时会携带月七通行证登录令牌；换一台电脑登录同一账号后，启动器会下载并合并云端皮肤库，并恢复云端选中的皮肤。
+
+月七通行证与账号资产同步不会上传游戏存档、聊天记录、模组、资源包、游戏目录或启动器日志。披风字段目前只在云端保留，尚未与本地外观功能打通。
+
+## 4. 微软账号登录
 
 使用微软账号登录时，启动器采用微软 OAuth 2.0 设备代码流。
 
@@ -56,12 +68,13 @@ PMCS launcher 没有自建账号服务器，也没有内置遥测或行为分析
 - https://privacy.microsoft.com/
 - https://www.minecraft.net/privacy
 
-## 4. 网络请求
+## 5. 网络请求
 
 启动器会根据你的操作访问以下第三方服务：
 
 | 服务 | 用途 |
 |---|---|
+| yueqi.bond | 月七通行证注册 / 登录与账号资产同步 |
 | Mojang / Microsoft | 版本清单、游戏文件、账号认证 |
 | BMCLAPI、腾讯云 Maven、阿里云 Maven、华为云 Maven | 下载镜像 |
 | GitHub | 版本检查、更新包、源码 |
@@ -74,7 +87,7 @@ PMCS launcher 没有自建账号服务器，也没有内置遥测或行为分析
 
 启动器不运营这些第三方服务，也不控制它们的隐私做法。
 
-## 5. 局域网发现
+## 6. 局域网发现
 
 局域网联机使用 UDP 发现端口，只广播启动器房间信息，例如：
 
@@ -88,7 +101,7 @@ PMCS launcher 没有自建账号服务器，也没有内置遥测或行为分析
 
 公网联机使用你主动选择的 IPv6、Tailscale 或 playit.gg 通道。使用这些通道时，对端可能看到你的 IP 地址或隧道地址。
 
-## 6. 日志和诊断
+## 7. 日志和诊断
 
 游戏日志可能包含：
 
@@ -102,7 +115,7 @@ PMCS launcher 没有自建账号服务器，也没有内置遥测或行为分析
 
 如果你主动把日志发送给开发者或发布到 Issue，日志内容会离开你的电脑。分享前请自行删除敏感信息。
 
-## 7. 更新检查
+## 8. 更新检查
 
 启动器会访问 GitHub Releases 和更新清单，检查新版本。
 
@@ -110,7 +123,7 @@ PMCS launcher 没有自建账号服务器，也没有内置遥测或行为分析
 
 更新包下载后会做 SHA-256 校验；校验失败不会安装。
 
-## 8. 数据删除
+## 9. 数据删除
 
 你可以自行删除：
 
@@ -119,31 +132,32 @@ PMCS launcher 没有自建账号服务器，也没有内置遥测或行为分析
 - 日志目录
 - 缓存目录
 
-在启动器中移除账号，会删除对应的本地账号记录。
+在启动器中移除账号，会删除对应的本地账号记录并尝试注销月七通行证会话；云端保存的账号资料与皮肤库不会自动删除，重新登录同一月七通行证账号后仍可恢复。如需删除云端资产，请通过下方联系方式联系我们。
 
 卸载启动器时，安装程序可能保留游戏目录和配置目录，以避免误删存档。你可以在卸载后手动删除这些目录。
 
-## 9. 儿童隐私
+## 10. 儿童隐私
 
-Minecraft 账号和微软账号受 Microsoft 账户条款约束。
+月七通行证受月七启动器账号服务条款约束；Minecraft 账号和微软账号受 Microsoft 账户条款约束。
 
 PMCS launcher 不面向 13 岁以下儿童单独收集数据，也不建立儿童档案。
 
-## 10. 安全
+## 11. 安全
 
 - 启动器启用 Electron sandbox 和 contextIsolation
 - 渲染进程不能直接访问 Node.js
 - 外部链接只允许 http/https
 - 文件操作限制在游戏目录和启动器数据目录内
-- 微软令牌加密保存在本机
+- 微软令牌与月七通行证令牌加密保存在本机
+- 账号资产同步请求需要有效的月七通行证登录令牌
 
 没有任何软件能保证绝对安全。请从官方 Release 页面下载安装包，并核对 SHA-256。
 
-## 11. 变更
+## 12. 变更
 
 本说明可能随功能更新而调整。重大变更会在项目 Release 说明中注明。
 
-## 12. 联系方式
+## 13. 联系方式
 
 问题、数据删除请求或安全报告：
 
@@ -153,4 +167,4 @@ https://github.com/Wuliuqi0126/PMCS-launcher/issues
 
 ## English Summary
 
-PMCS launcher is an open-source Minecraft Java Edition launcher. It has no analytics or telemetry and does not sell user data. Launcher configuration, accounts, encrypted Microsoft refresh tokens, game instances and logs are stored locally on the user's computer. Microsoft authentication uses OAuth 2.0 device code flow; the launcher never receives the user's Microsoft password. Network requests are made to Mojang/Microsoft, download mirrors, GitHub, Modrinth/CurseForge, Adoptium and optional LAN/tunnel services as described above. Users can delete local data at any time. Contact: the GitHub Issues page.
+PMCS launcher is an open-source Minecraft Java Edition launcher. It has no analytics or telemetry and does not sell user data. Launcher configuration, accounts, encrypted login tokens, game instances and logs are stored locally on the user's computer. YueQi Pass login uses yueqi.bond and syncs account profile data and the local skin library to a separate asset database on yueqi.bond; cloud asset deletion can be requested via the contact below. Microsoft authentication uses OAuth 2.0 device code flow; the launcher never receives the user's Microsoft password. Network requests are made to Mojang/Microsoft, download mirrors, GitHub, Modrinth/CurseForge, Adoptium and optional LAN/tunnel services as described above. Users can delete local data at any time. Contact: the GitHub Issues page.
